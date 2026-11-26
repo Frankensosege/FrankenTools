@@ -1,0 +1,9 @@
+# 루트의 모든 항목을 기본적으로 무시
+*
+
+# 예외: Git에 포함할 대상 (앞의 !가 핵심)
+!/.gitignore
+!/docs
+!/docs/**
+!/FrankenTools/
+!/FrankenTools/**
