@@ -1,10 +1,17 @@
 # 프랑켄툴즈(Franken Tools) — 프로젝트 개발 가이드라인
+- 문서 버전: 2.0 (통합 최종본)
+- 기준일: 2026-11-30
+- 플랫폼 및 UI: Android Native (Kotlin + 100% Jetpack Compose, @Preview 가로/세로 포함, Slack Compose Lint 전면 준수)
+- 아키텍처: MVVM (MutableStateFlow/StateFlow + collectAsStateWithLifecycle) + Kotlin Coroutines (Dispatchers.Default/IO) + Room DB
+- 최소/타겟 SDK 및 ABI: minSdk 28 (Android 9.0) / targetSdk 36 (Android 16) / compileSdk 36 / arm64-v8a 필수
+- 배포 및 운영 방향: Google Play, 온디바이스·오프라인 중심 처리, 초기 배포에 AdMob(배너·전면 + 테스트 기기 광고 제한) 및 Google Play In-App Update(FLEXIBLE) 포함
 
 ---
 
 ## 1. 프로젝트 개요
 ### 1-1. 개요
-본 프로젝트는 Android 9(API 28) 이상 기기 내 로컬 저장소(On-device)에서 작동하는 고성능 측정 툴로 스마트폰의 카메라와 센서를 이용해 임의의 사물을 선택하고, 사물까지의 거리 및 실제 크기를 추정하는 하고, 별도 도구 기능으로 나침반과 수평계를 제공하여 선택한 사물을 중심으로 작업공간의 측정값을 저장하는 기능을 제공한다.
+본 프로젝트는 Android 9(API 28) 이상 기기 내 로컬·온디바이스 환경에서 작동하는 측정 도구 앱으로, 스마트폰의 카메라와 센서, 온디바이스 AI 및 ARCore Depth를 활용해 임의의 사물을 선택하고 사물까지의 거리 및 실제 크기를 추정한다. 별도 도구 기능으로 나침반과 수평계를 제공하며, 측정 시점의 상단 방위·좌우 수평·마스크/치수/품질 오버레이가 합성된 결과물을 미리보기 화면에서 확인한 뒤 파일명(자동 제시 포함) 및 JPEG/PNG 포맷을 선택해 저장할 수 있다. 전 화면 가로(Landscape) 및 세로(Portrait) 모드를 모두 지원하며, 초기 배포에 AdMob 광고(테스트 기기 광고 제한 포함)와 유연한 인앱 업데이트(FLEXIBLE)를 포함한다.
+
 | 항목 | 내용 |
 |------|------|
 | 앱 이름 | 프랑켄툴즈(Franken Tools) |
@@ -12,45 +19,47 @@
 | 플랫폼 및 UI| Android (Kotlin + 100% Jetpack Compose, @Preview 포함, 가로/세로 양방향 지원) |
 | 최소 SDK / 타겟 SDK / ABI | minSdk 28 (Android 9.0) / targetSdk 36 (Android 16) / arm64-v8a 필수 |
 | 아키텍처 | MVVM (MutableStateFlow/StateFlow + collectAsStateWithLifecycle) + Kotlin Coroutines (Dispatchers.Default/IO) + Room DB|
-| 센서 | Rotation Vector · Magnetic Field · Declination, Accelerometer · Gyroscope · Sensor Fusion · Pitch/Roll |
+| 센서 | TYPE_ROTATION_VECTOR · TYPE_MAGNETIC_FIELD · GeomagneticField 자기 편각 · TYPE_ACCELEROMETER · TYPE_GYROSCOPE · Roll/Pitch |
 | 외부라브러리(AI)| Object Detection(EfficientDet-Lite0 INT8, 대안 YOLOX-Nano), Object Selection(Interactive Segmentation), Depth Primary(ARCore Raw Depth, optional), Depth Fallback(MiDaS v2.1 Small) |
 | 스토어·광고·업데이트 | AdMob(배너·전면 + 테스트 기기 제한), Google Play In-App Update(FLEXIBLE 백그라운드 다운로드 후 재실행 안내) |
-| 다국어 | Room DB 기반 동적 문자열 관리 (AppStrings) |
-| 코드 품질 | Room DB(AppStrings) 기반 동적 문자열 관리(EN/KO/JA/ZH 4종), Slack Compose Lint 규칙 전면 준수  |
-
+| 다국어 및 코드 품질 | Room DB(AppStrings) 기반 동적 문자열 관리(EN/KO/JA/ZH 4종), Slack Compose Lint 규칙 전면 준수    |
 
 ### 1-2. 목적 및 기능
 
 | 기능 | 주요 기능 | 구현 기반 |
 |---|---|---|
-| 오브젝트 측정 | 카메라 화면에서 대상 선택, 대상 분할, 거리·가로·세로·깊이 추정 | Camera / ARCore Depth / AI Segmentation / 3D Geometry |
-| | 카메라 프리뷰에서 대상 선택 | 자동 감지 박스 선택 및 터치 기반 Interactive Segmentation Mask |
-| | (대표/표면/중심) 및 가로·세로·깊이 추정,측정 품질(양호/주의/측정 불가) 표시 | ARCore Raw Depth + 3D Geometry(Point Cloud, Outlier 제거, Plane Fitting, PCA/OBB)|
-| | [미리보기] 진입 및 합성 이미지 저장 연계. | |
-| 나침반 | 방위각 0~359.9°, N·E·S·W 표시, 자기 북쪽·진북 표시, 센서 정확도·보정 및 자기장 간섭 경고, 가로/세로 회전 축 보정. | Android Sensor Framework |
-| 수평계 | Roll/Pitch, 0.0° 기준 편차, 허용 오차(±0.5°, ±1.0°, ±2.0° 등) 기반 수평 상태 표시 | Accelerometer / Rotation Vector / Gyroscope |
-| 측정 기록 | 측정 결과, 단위, 거리, 기기·센서 상태 저장 | Room (후속 구현) |
-| 설정 | 사용 언어, 단위, 정확도 표시, 진북 사용, 수평 허용 오차, 측정 품질 안내 | DataStore 또는 SharedPreferences |
+| 오브젝트 측정 | 카카메라 화면에서 대상 선택(자동 감지 박스 선택 및 터치 기반 Interactive Segmentation Mask), 거리(대표·표면·중심) 및 가로·세로·깊이 추정, 측정 품질(양호/주의/측정 불가) 표시, 상단 방위·좌우 수평 HUD 및 전면 미리보기 전환 | Camera / ARCore Depth / AI Segmentation / 3D Geometry(Point Cloud, Outlier 제거, Plane Fitting, PCA/OBB) |
+| 나침반 | 방위각 0~359.9°, 8/16방위 표시, 자기 북쪽·진북 표시, 센서 정확도·8자(∞) 보정 및 자기장 간섭 경고, 가로/세로 회전 축 보정 | Android Sensor Framework (TYPE_ROTATION_VECTOR 우선, 대체 TYPE_ACCELEROMETER + TYPE_MAGNETIC_FIELD, 보조 TYPE_GYROSCOPE) |
+| 수평계 | 좌우(Roll)·앞뒤(Pitch) 기울기, 0.0° 기준 편차, 허용 오차(±0.5°, ±1.0°, ±2.0° 등) 기반 수평 상태 표시, Portrait/Landscape 축 변환 | AAccelerometer / Rotation Vector / Gyroscope |
+| 전면 미리보기 및 측정 히스토리 | 측정 실행 후 전면 미리보기 화면 전환, 상단 방위·좌우 수평·마스크/치수/품질 합성 이미지 표시, [저장](파일명 자동 제시·수정, JPEG/PNG 선택, Room DB 기록) 및 [재측정], 측정 히스토리 목록 터치 시 저장 사진 조회 | Compose Overlay / Local Storage / Room DB |
+| 설정 | 언어(EN/KO/JA/ZH 4종), 단위(미터법/야드법, 내부 m 기준 환산), 진북 사용 여부 및 보정 다이얼로그, 수평 허용 오차, 측정 품질 안내 | DSharedPreferences / DataStore & Room DB |
+| 인앱 업데이트 및 광고 | 앱 실행 시 FLEXIBLE 백그라운드 다운로드 후 재실행 안내, 하단 배너 및 미리보기 진입 시 전면 광고, 테스트 기기 광고 제한 | Google Play In-App Update / Google Mobile Ads (AdMob) |
 
+### 1-3. 핵심 설계 원칙
+- 측정·나침반·수평계 및 미리보기/저장 기능은 명확한 책임을 가진 독립 모듈로 구성한다.
+- ARCore는 필수 기능이 아닌 선택 기능(com.google.ar.core optional)으로 선언한다. ARCore 미지원 기기에서도 나침반과 수평계는 동작해야 한다.
+- AI 모델은 교체 가능하게 설계한다. Detector, Segmenter, Depth estimator를 단일 모델에 종속시키지 않으며, Detector보다 ARCore Depth와 3D Geometry 엔진을 먼저 검증한다.
+- 모든 내부 거리 및 치수 기준 단위는 meter(m)로 통일하고, 화면 표시 및 단위 설정(미터법/야드법 및 m/cm/mm)에 맞춰 환산한다.
+- 온디바이스 처리를 기본으로 한다. 카메라 원본 프레임은 저장하지 않으며, 사용자가 전면 미리보기에서 [저장]을 확정한 합성 이미지와 측정 기록만 로컬에 보관한다.
+- 측정 정확도 ±1~2cm는 제품 목표 및 검증 기준이지 모든 기기·거리·물체·환경에서 보장되는 성능이 아니며, 품질 저하 조건 및 한계를 사용자에게 투명하게 안내한다.
 ---
 
 ## 2. 기술 스택 및 아키텍처 제약 사항 및 지원 OS 및 최소 기기 사양
 ### 2-1 기술 스택 및 아키텍처 제약 사항
 안드로이드 시니어 개발자로서 클로드(Claude)는 코드를 생성하거나 검토할 때 반드시 다음 지침을 엄격히 준수해야 합니다.
 
-1. **UI 프레임워크:** 100% Jetpack Compose + @Preview 포함(가로/세로 프리뷰 권장) 및 가로/세로 반응형 레이아웃 적용.
-2. **코드 틴팅 규칙:** Slack Compose Lint 규칙 전면 준수.
-   - 예: 컴포저블의 가시성 규칙, 무분별한 `remember` 내 객체 할당 금지, `Modifier` 파라미터는 첫 번째 선택적 파라미터로 전달 및 기본값 제공(`modifier: Modifier = Modifier`), 람다 인자 최적화 등.
-3. **아키텍처 패턴:** MVVM(MutableStateFlow/StateFlow + collectAsStateWithLifecycle) 단방향 데이터 흐름 적용.
-4. **비동기 및 동시성:** 비동기/AI/파일 입출력 연산은 코루틴(Dispatchers.Default 또는 Dispatchers.IO)에서 수행.
-5. 앱 내 모든 노출 텍스트는 하드코딩 없이 Room DB(AppStrings)로 관리하고 설정 언어에 따라 즉시 반영.
-6. **화면 방향 양방향 지원:** 전 화면 가로(Landscape) / 세로(Portrait) 모드를 모두 지원하며, Activity screenOrientation 고정을 지양하고 회전 시 ViewModel StateFlow로 상태(측정 결과, 입력 파일명, 선택 포맷 JPEG/PNG, 설정값 등)를 보존함. 모든 Composable에 세로/가로 @Preview를 포함.
+1. **UI 프레임워크:** XML 레이아웃을 배제하고 100% Jetpack Compose를 사용한다. 전 화면 가로(Landscape)/세로(Portrait) 반응형 레이아웃을 적용하고 모든 주요 화면·컴포넌트에 세로/가로 @Preview를 포함한다.
+2. **코드 틴팅 규칙:** Slack Compose Lint 규칙을 전면 준수한다(섹션 6 체크리스트 참조).
+3. **아키텍처 패턴:** 단방향 데이터 흐름(UDF) 기반 MVVM(MutableStateFlow/StateFlow + collectAsStateWithLifecycle)을 적용한다.
+4. **비동기 및 동시성:** AI 추론, 3D 기하 연산, 이미지 합성·인코딩, 파일/DB 입출력은 메인 스레드를 차단하지 않도록 Kotlin Coroutines(Dispatchers.Default 또는 Dispatchers.IO)에서 수행한다.
+5. **다국어 문자열 관리:** 앱 내 모든 사용자 노출 텍스트는 하드코딩 없이 Room DB(AppStrings)로 관리하고 설정 언어에 따라 즉시 반영한다.
+6. **화면 방향 양방향 지원:** 전 화면 가로/세로 모드를 모두 지원하며, Activity의 screenOrientation 고정을 지양하고 회전 시 ViewModel StateFlow로 상태(측정 결과, 입력 파일명, 선택 포맷 JPEG/PNG, 히스토리 선택 항목, 설정값 등)를 보존한다.
 
 ### 2-2 Android API 설정
 
 | 항목 | 설정 | 이유 |
 |---|---:|---|
-| `minSdk` | 28 (Android 9.0) | ARCore Depth 기능을 사용하는 측정 모듈의 최소 실행 기준 |
+| `minSdk` | 28 (Android 9.0) | Compose·최신 AndroidX 및 측정·센서 모듈의 통일된 최소 실행 기준 |
 | `targetSdk` | 36 (Android 16) | 2026-08-31 이후 Google Play 신규 앱·업데이트 제출 요구사항 |
 | `compileSdk` | 36 | Target API와 동일한 SDK로 시작 |
 | Java / Kotlin JVM target | 17 | 현재 Android Gradle Plugin 계열의 권장 기준 |
@@ -60,7 +69,7 @@
 
 ### 2-3 기기 최소사양 정책
 
-ARCore가 모든 Android 기기에서 동작하는 것은 아니다. 따라서 OS 버전만으로 지원 여부를 판정하지 않고 런타임에 ARCore 지원 여부를 확인한다.
+ARCore가 모든 Android 기기에서 동작하는 것은 아니므로 OS 버전만으로 지원 여부를 판정하지 않고 런타임에 지원 여부를 확인한다.
 
 | 구분 | 최소 지원 기준 | 권장 기준 |
 |---|---|---|
@@ -71,16 +80,16 @@ ARCore가 모든 Android 기기에서 동작하는 것은 아니다. 따라서 O
 | GPU | ARCore 지원 기기 GPU | OpenGL ES 3.0 이상 지원 기기 |
 | 센서 | 가속도계 | 가속도계 + 자이로스코프 + 자기장 센서 |
 | AR | ARCore 지원 기기 | ARCore Depth API 지원 기기 |
-| 저장 공간 | 앱 및 모델 파일 저장 공간 | 모델 포함 여유 공간 1GB 이상 |
+| 저장 공간 | 앱 및 모델/기록 저장 공간 | 모델 및 측정 기록 포함 여유 공간 1GB 이상 |
 
 위 RAM·CPU 권장치는 Google의 ARCore 공식 최소사양 인증값이 아니라, 카메라·Depth·AI 추론을 함께 실행하기 위한 **제품 설계 기준**이다. 실제 지원 기기는 ARCore 지원 기기 목록 및 앱 내 기기 테스트 결과로 확정한다.
 
 ### 2-4 기능별 하드웨어 의존성
 
 - 오브젝트 측정: 카메라 필수, ARCore 지원 여부 확인 필요. Depth API 미지원 시 측정 기능을 제한하거나 대체 모드로 전환한다.
-- 나침반: 회전 벡터(TYPE_ROTATION_VECTOR) 센서 또는 가속도계 + 자기장 센서가 필요하다. 자기장 센서(TYPE_ACCELEROMETER + TYPE_MAGNETIC_FIELD + TYPE_ROTATION_VECTOR)가 없으면 나침반 기능을 비활성화하고 사용자에게 알린다.
-- 수평계: 가속도계(TYPE_ACCELEROMETER)가 필요하다. 자이로스코프는(TYPE_GYROSCOPE) 동작 중 안정성 향상을 위한 보조 센서이며 필수로 강제하지 않는다.
-- 진북: 자기 편각 계산에 위치 정보가 필요하다. 사용자가 진북을 선택한 경우에만 위치 권한을 요청 및 GeomagneticField 자기 편각 적용.
+- 나침반: Sensor.TYPE_ROTATION_VECTOR 또는 TYPE_ACCELEROMETER + TYPE_MAGNETIC_FIELD 조합이 필요하다. 회전 벡터 센서와 가속도계+자기장 센서 조합 모두 사용할 수 없으면 나침반 기능을 비활성화하고 사용자에게 안내한다. TYPE_GYROSCOPE는 회전 변화 안정화 보조 센서로 활용한다.
+- 수평계: TYPE_ACCELEROMETER가 필요하다. TYPE_GYROSCOPE 및 TYPE_ROTATION_VECTOR는 동작 중 안정성·필터링을 위한 보조 센서로 활용하며 필수로 강제하지 않는다.
+- 진북: 자기 편각 계산을 위해 GeomagneticField를 사용하며, 사용자가 진북 모드를 선택한 경우에만 위치 권한을 요청한다. 권한 미허용 또는 미부여 시 자기 북쪽(Magnetic North) 모드를 유지한다.   
 
 ---
 
@@ -119,9 +128,12 @@ ARCore가 모든 Android 기기에서 동작하는 것은 아니다. 따라서 O
 ```
 
 ### 3-2. 측정 화면 (MainHomeScreen — 오브젝트 측정 뷰)
-- **하단 전환 바 연동:** MainHomeScreen 하단의 측정 / 나침반 / 수평 버튼 중 측정 선택 시 메인 콘텐츠 영역에 오브젝트 측정 뷰를 표시함.
-- **측정 실행 및 전면 미리보기 전환:** 카메라 프리뷰, 선택적 자동 감지 박스, 터치 기반 Interactive Segmentation Mask, 거리(대표/표면/중심) 및 가로·세로·깊이 치수, 측정 품질(양호/주의/측정 불가)을 표시하며, 측정 버튼 터치 시 측정을 실시하고 전면 광고 노출 후 MainHomeScreen 내에서 전면 미리보기 화면으로 전환함.
-- **상단 메뉴 및 드로어:** 화면 상단에 햄버거 메뉴(가로줄 3개)를 배치하고 터치 또는 측면 스와이프 시 내비게이션 드로어를 열어 언어, 단위, 측정 화면 내 방위/수평 표시 여부를 다시 선택할 수 있도록 함.
+- **하단 전환 바 연동:** MainHomeScreen 하단의 측정 / 나침반 / 수평 버튼 중 측정 선택 시 및 최초 화면 진입 시 메인 콘텐츠 영역에 오브젝트 측정 뷰를 표시함.
+- **표시 및 조작 요소:** 
+  1. 카메라 프리뷰, 선택적 자동 감지 박스, 터치 기반 Interactive Segmentation Mask를 표시한다.
+  2. 거리(대표 거리 기본값, 표면 거리, 중심 거리 정의 지원) 및 가로·세로·깊이 치수, 측정 품질(양호 / 주의 / 측정 불가)을 표시한다.
+  3. 측정 실행 액션 터치 시 측정을 확정하고, AdMob 전면 광고 노출 후 MainHomeScreen 내에서 전면 미리보기 화면으로 전환한다.   
+- **상단 메뉴 및 내비게이션 드로어:** 화면 상단에 햄버거 메뉴(가로줄 3개)를 배치하고 터치 또는 측면 스와이프 시 내비게이션 드로어를 열어 언어, 단위, 측정 화면 내 방위/수평 표시 여부를 다시 선택할 수 있도록 함.
 - **HUD 오버레이 배치 및 좌표계 분리:** 화면 상단에 십자(+) 형태 방위 표시, 좌/우에 수평 정도(Roll/Pitch) 인디케이터를 배치함. ARCore 카메라 좌표계와 SensorManager 좌표계를 직접 혼합 연산하지 않고 분리하며, 캡처 시점의 센서 스냅샷 값을 오버레이 및 저장 데이터에 반영함.
 - **가로/세로 대응:** 세로 모드에서는 상/중/하 수직 구성, 가로 모드에서는 프리뷰/HUD 영역과 치수·컨트롤 패널의 좌/우 분할 구성을 적용하고, ARCore setDisplayGeometry 및 카메라 종횡비를 회전에 맞춰 갱신함.
 
@@ -346,8 +358,6 @@ com.frankensosege.frankentools/
 - 부수 효과(side effect)는 반드시 `LaunchedEffect`, `SideEffect`, `DisposableEffect` 내부에서만 처리하고 Composable 본문에서 직접 실행하지 않는다.
 - LaunchedEffect, remember에는 반드시 명확한 key를 지정한다.
 
----
-
 ### 6-5. Compose UI 구성 규칙
 
 #### 6-5-1. LinearProgressIndicator — progress 람다 형식 사용
@@ -362,8 +372,6 @@ com.frankensosege.frankentools/
 #### 6-5-4. InfiniteTransition — label 파라미터 필수 지정
 - rememberInfiniteTransition(label = ...) 및 animateFloat(..., label = ...) 등 애니메이션 API에 label을 반드시 지정한다.
 
----
-
 ### 6-6. 접근성(Accessibility)
 
 #### 6-6-1. 아이콘 버튼에 contentDescription 지정
@@ -371,5 +379,39 @@ com.frankensosege.frankentools/
 
 #### 6-6-2. RadioButton 및 포맷/단위 선택 접근성
 - 라디오 버튼 또는 단일 선택 항목은 RadioButton(..., onClick = null)과 부모 컨테이너의 Modifier.selectable(..., role = Role.RadioButton)을 조합해 접근성 트리 중복을 방지한다.
+
+---
+
+## 7. 측정 엔진·ARCore·성능·검증 기술 기준
+### 7-1. 오브젝트 측정 파이프라인 및 3D 기하 계산
+- **입력 및 대상 선택:** 카메라 프레임과 ARCore Session/Camera Pose를 취득하고, 선택적 Object Detector(EfficientDet-Lite0 INT8 1차 후보, YOLOX-Nano 비교군)를 보조로 두되 사용자가 화면을 터치해 대상을 선택하는 Interactive Segmentation을 핵심 선택 방식으로 사용한다.
+- **Depth 처리:**
+  1. 주력(ARCore Raw Depth API): Raw Depth와 Confidence Image를 함께 사용하고, confidence가 낮거나 유효하지 않은 픽셀은 Point Cloud에서 제외한다. 유효 픽셀 수와 coverage를 품질 판정에 포함한다.
+  2. 보조(MiDaS v2.1 Small): 상대 깊이(Relative Depth) 모델이므로 metric Depth와 같은 단위의 실제 거리값을 직접 출력하지 않는다. 단순 평균이나 meter 직접 해석을 금지하며, ARCore 유효 Depth 부족 시 형상 보조 또는 별도 scale/shift calibration 실험에만 활용한다.
+- **3D 좌표 역투영 및 월드 변환:**
+  $$X = \frac{(u-c_x)Z}{f_x}, \quad Y = \frac{(v-c_y)Z}{f_y}, \quad Z = D(u,v)$$
+  (u, v: Depth 픽셀 좌표, c_x, c_y: 카메라 주점, f_x, f_y: 픽셀 단위 초점거리, D(u,v): metric Depth(m)). 이미지 좌표와 Depth 좌표의 해상도·intrinsics 차이를 반영하고 ARCore Camera Pose로 World 좌표계에 변환한다.
+- **치수 추정 및 거리 정의:** 마스크 내부 유효 Depth 추출 → confidence/거리 범위 필터링 → 통계 기반 outlier 제거 → Point Cloud 생성 → PCA 또는 Oriented Bounding Box(OBB) 계산 → 필요 시 평면 피팅 및 물체 형태별 축 보정 → 각 축 최대·최소 범위 차이로 가로·세로·깊이를 산출한다.
+  1. 거리 정의: 대표 거리(마스크 내 유효 Depth 기반 대표값, 기본 UI 표시값), 표면 거리(카메라에서 대상 표면까지 거리), 중심 거리(추정 대상 중심까지 거리).
+  2. 주의: PCA가 가구 앞·뒤나 상자 가로·세로 등 의미론적 축을 항상 보장하지 않으므로 형태별 보정 전략을 분리하고, 가려진 뒷면·보이지 않는 깊이의 단일 시점 복원 한계를 안내한다.
+- **측정 거리 및 품질 기준:** ARCore Depth는 약 0.5~5m 구간에서 가장 안정적인 결과를 기대할 수 있으며, 모든 거리에서 ±1~2cm를 보장하지 않는다. 반사·투명·검은색·무늬 없는 표면, 강한 햇빛, 빠른 움직임, 작은 물체, 심한 가림은 품질 저하(주의 / 측정 불가) 조건으로 표시한다.
+### 7-2. ARCore 런타임 검사 및 모드 정책
+- 앱 실행 시 ARCore를 무조건 초기화하지 않으며, ArCoreApk.checkAvailabilityAsync() → 측정 진입 시 ArCoreApk.requestInstall() → Session 생성 → Depth API 및 Raw Depth/Confidence 가용성 확인 순서로 검사한다.
+- 모드 분류: ARCore Depth Mode(정식 거리·치수 측정), ARCore No-Depth Mode(일반 AR 추적만 가능, 정밀 3D 측정 제한/비활성화), Sensor Tools Mode(ARCore 미지원 시 나침반·수평계 사용), Experimental Depth Mode(별도 RGB 모델/보정 실험 표시, 정밀 측정 보장 금지).Camera2와 ARCore가 동시에 카메라를 점유하지 않도록 설계하며, ARCore 사용 중에는 ARCore Session의 카메라 프레임과 Pose를 우선 사용하고 ARCore 미지원 경로에서만 별도 카메라 파이프라인을 사용한다.
+### 7-3. 성능, 배터리 및 단계별 개발 우선순위
+- 성능·배터리 기준: 카메라 프리뷰는 30fps 목표(기기 성능에 따라 조정), Object Detection은 5~10fps 또는 요청 시, Segmentation은 대상 선택 시점 중심, Point Cloud/Geometry는 선택된 Mask 영역만 계산한다. AI 모델은 단일 백그라운드 Executor 또는 명확한 스케줄러로 순차 실행하고, 최신 프레임 우선 처리, GPU Delegate 호환성·발열·전력 비교 후 CPU fallback 유지, 저사양 모드 해상도/빈도/밀도 하향, 화면 이탈/onPause 시 카메라·ARCore·센서 리소스 해제를 적용한다.
+- 개발 우선순위(Phase 1~6):
+  Phase 1: 프로젝트 골격(Compose·Gradle·Manifest·arm64-v8a), MainHomeScreen 및 화면 전환 골격, 카메라 권한·ARCore 지원·센서 존재 확인.
+  Phase 2: 나침반(TYPE_ROTATION_VECTOR 우선·8자 보정·자기장 간섭·진북) 및 수평계(TYPE_ACCELEROMETER·회전 축 재매핑·허용 오차).
+  Phase 3: ARCore Session 수명주기, Raw Depth/Confidence 수집, intrinsics/Pose 처리, Point Cloud 생성.
+  Phase 4: 터치/마스크 Depth 정합, outlier 제거, PCA/OBB/평면 피팅, 거리·치수 계산 및 전면 미리보기/저장/히스토리 연동.
+  Phase 5: Detector(EfficientDet-Lite0 INT8 vs YOLOX-Nano) 벤치마크, Interactive Segmenter 배포·라이선스 검증, MiDaS v2.1 Small 보조 실험 및 런타임·양자화 결정.
+  Phase 6: 기기별 정확도·속도·발열 검증, 측정 거리/물체 유형 한계 확정, AdMob(테스트 기기 제한 포함) 및 In-App Update(FLEXIBLE) 검증, Google Play 정책·라이선스 고지 및 릴리스 빌드.
+  **우선순위 원칙: Detector보다 ARCore Depth와 3D Geometry 엔진을 먼저 검증한다.**
+### 7-4. 검증 및 인수 기준
+- **센서 검증:** 센서 부재 기기 크래시 방지, 방위각 0~359.9° 정상 표시, 화면 회전 시 방위각 유지, 자기장 간섭/정확도 저하 안내, 수평계 Roll/Pitch 부호·축 일치, onPause 시 센서 리스너 해제.
+- **측정 및 저장 검증:** ARCore·Depth 미지원 기기 대체/제한 동작, Raw Depth Confidence 필터링, intrinsics·해상도 차이 반영, 마스크 외부 Depth 제외, 품질 저하 조건 안내, 전면 미리보기 → 파일명(자동 제시·수정) 및 JPEG/PNG 선택 저장 → Room DB 기록 및 히스토리 사진 조회 정상 동작.
+- **광고·업데이트·회전·성능 검증:** BuildConfig.DEBUG 및 테스트 기기 ID 환경에서 테스트 광고만 노출, 릴리스 실광고 및 FLEXIBLE 백그라운드 다운로드 후 재실행 안내 동작, 가로/세로 회전 시 상태 보존 및 오클릭 없음, 저사양/장시간 측정 시 메모리·발열·배터리 및 리소스 해제 확인.
+- **정확도 시험 방법:** 거리 구간별(예: 0.5m, 1m, 2m, 3m, 5m) 기준 물체와 캘리퍼스 등 기준 측정기로 실측치를 확보하고, 표면 재질·조명·물체 크기·기기 모델별 반복 측정의 평균 오차·절대 오차·표준편차를 기록하여 오차 분포로 평가한다.[cite: 7, 8, 10, 11]Android_AI_Object_Measurement_App_Design.md 보관/삭제 권고위 7장까지 DesignGuideLine.md에 통합되었으므로, 원본 설계서는 참고용 아카이브로 보관하거나 정리하셔도 핵심 측정·센서·ARCore·성능·검증 기준이 누락되지 않습니다.
 
 ---
