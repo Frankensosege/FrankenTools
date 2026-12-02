@@ -5,5 +5,7 @@
 !/.gitignore
 !/docs
 !/docs/**
+!/docs/imeges/
+!/docs/imeges/**
 !/FrankenTools/
 !/FrankenTools/**
