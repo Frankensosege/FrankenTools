@@ -1,5 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
 
-    <style name="Theme.FrankenTools" parent="android:Theme.Material.Light.NoActionBar" />
+    <style name="Theme.FrankenTools" parent="android:Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@color/franken_window_background</item>
+    </style>
 </resources>
