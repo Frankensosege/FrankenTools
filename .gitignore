@@ -5,7 +5,24 @@
 !/.gitignore
 !/docs
 !/docs/**
-!/docs/imeges/
-!/docs/imeges/**
+!/docs/images/
+!/docs/images/**
 !/FrankenTools/
 !/FrankenTools/**
+
+# FrankenTools 폴더 내부의 빌드/임시/비밀 파일 제외
+/FrankenTools/**/.gradle/
+/FrankenTools/**/build/
+/FrankenTools/**/.cxx/
+/FrankenTools/**/.idea/
+/FrankenTools/**/*.iml
+/FrankenTools/local.properties
+/FrankenTools/**/*.jks
+/FrankenTools/**/*.keystore
+/FrankenTools/**/keystore.properties
+/FrankenTools/**/google-services.json
+/FrankenTools/**/*.apk
+/FrankenTools/**/*.aab
+/FrankenTools/**/*.aar
+/FrankenTools/**/release/
+/FrankenTools/app/src/main/assets/

@@ -13,7 +13,7 @@
 본 프로젝트는 Android 9(API 28) 이상 기기 내 로컬·온디바이스 환경에서 작동하는 측정 도구 앱으로, 스마트폰의 카메라와 센서, 온디바이스 AI 및 ARCore Depth를 활용해 임의의 사물을 선택하고 사물까지의 거리 및 실제 크기를 추정한다. 별도 도구 기능으로 나침반과 수평계를 제공하며, 측정 시점의 상단 방위·좌우 수평·마스크/치수/품질 오버레이가 합성된 결과물을 미리보기 화면에서 확인한 뒤 파일명(자동 제시 포함) 및 JPEG/PNG 포맷을 선택해 저장할 수 있다. 전 화면 가로(Landscape) 및 세로(Portrait) 모드를 모두 지원하며, 초기 배포에 AdMob 광고(테스트 기기 광고 제한 포함)와 유연한 인앱 업데이트(FLEXIBLE)를 포함한다.
 
 | 항목 | 내용 |
-|------|------|
+|---|---|
 | 앱 이름 | 프랑켄툴즈(Franken Tools) |
 | 패키지 | `com.frankensosege.frankentools` |
 | 플랫폼 및 UI| Android (Kotlin + 100% Jetpack Compose, @Preview 포함, 가로/세로 양방향 지원) |
@@ -28,11 +28,11 @@
 
 | 기능 | 주요 기능 | 구현 기반 |
 |---|---|---|
-| 오브젝트 측정 | 카카메라 화면에서 대상 선택(자동 감지 박스 선택 및 터치 기반 Interactive Segmentation Mask), 거리(대표·표면·중심) 및 가로·세로·깊이 추정, 측정 품질(양호/주의/측정 불가) 표시, 상단 방위·좌우 수평 HUD 및 전면 미리보기 전환 | Camera / ARCore Depth / AI Segmentation / 3D Geometry(Point Cloud, Outlier 제거, Plane Fitting, PCA/OBB) |
+| 오브젝트 측정 | 카메라 화면에서 대상 선택(자동 감지 박스 선택 및 터치 기반 Interactive Segmentation Mask), 거리(대표·표면·중심) 및 가로·세로·깊이 추정, 측정 품질(양호/주의/측정 불가) 표시, 상단 방위·좌우 수평 HUD 및 전면 미리보기 전환 | Camera / ARCore Depth / AI Segmentation / 3D Geometry(Point Cloud, Outlier 제거, Plane Fitting, PCA/OBB) |
 | 나침반 | 방위각 0~359.9°, 8/16방위 표시, 자기 북쪽·진북 표시, 센서 정확도·8자(∞) 보정 및 자기장 간섭 경고, 가로/세로 회전 축 보정 | Android Sensor Framework (TYPE_ROTATION_VECTOR 우선, 대체 TYPE_ACCELEROMETER + TYPE_MAGNETIC_FIELD, 보조 TYPE_GYROSCOPE) |
-| 수평계 | 좌우(Roll)·앞뒤(Pitch) 기울기, 0.0° 기준 편차, 허용 오차(±0.5°, ±1.0°, ±2.0° 등) 기반 수평 상태 표시, Portrait/Landscape 축 변환 | AAccelerometer / Rotation Vector / Gyroscope |
+| 수평계 | 좌우(Roll)·앞뒤(Pitch) 기울기, 0.0° 기준 편차, 허용 오차(±0.5°, ±1.0°, ±2.0° 등) 기반 수평 상태 표시, Portrait/Landscape 축 변환 | Accelerometer / Rotation Vector / Gyroscope |
 | 전면 미리보기 및 측정 히스토리 | 측정 실행 후 전면 미리보기 화면 전환, 상단 방위·좌우 수평·마스크/치수/품질 합성 이미지 표시, [저장](파일명 자동 제시·수정, JPEG/PNG 선택, Room DB 기록) 및 [재측정], 측정 히스토리 목록 터치 시 저장 사진 조회 | Compose Overlay / Local Storage / Room DB |
-| 설정 | 언어(EN/KO/JA/ZH 4종), 단위(미터법/야드법, 내부 m 기준 환산), 진북 사용 여부 및 보정 다이얼로그, 수평 허용 오차, 측정 품질 안내 | DSharedPreferences / DataStore & Room DB |
+| 설정 | 언어(EN/KO/JA/ZH 4종), 단위(미터법/야드법, 내부 m 기준 환산), 진북 사용 여부 및 보정 다이얼로그, 수평 허용 오차, 측정 품질 안내 | DataStore & Room DB |
 | 인앱 업데이트 및 광고 | 앱 실행 시 FLEXIBLE 백그라운드 다운로드 후 재실행 안내, 하단 배너 및 미리보기 진입 시 전면 광고, 테스트 기기 광고 제한 | Google Play In-App Update / Google Mobile Ads (AdMob) |
 
 ### 1-3. 핵심 설계 원칙
@@ -49,16 +49,16 @@
 안드로이드 시니어 개발자로서 클로드(Claude)는 코드를 생성하거나 검토할 때 반드시 다음 지침을 엄격히 준수해야 합니다.
 
 1. **UI 프레임워크:** XML 레이아웃을 배제하고 100% Jetpack Compose를 사용한다. 전 화면 가로(Landscape)/세로(Portrait) 반응형 레이아웃을 적용하고 모든 주요 화면·컴포넌트에 세로/가로 @Preview를 포함한다.
-2. **코드 틴팅 규칙:** Slack Compose Lint 규칙을 전면 준수한다(섹션 6 체크리스트 참조).
+2. **코드 린팅 규칙:** Slack Compose Lint 규칙을 전면 준수한다(섹션 6 체크리스트 참조).
 3. **아키텍처 패턴:** 단방향 데이터 흐름(UDF) 기반 MVVM(MutableStateFlow/StateFlow + collectAsStateWithLifecycle)을 적용한다.
 4. **비동기 및 동시성:** AI 추론, 3D 기하 연산, 이미지 합성·인코딩, 파일/DB 입출력은 메인 스레드를 차단하지 않도록 Kotlin Coroutines(Dispatchers.Default 또는 Dispatchers.IO)에서 수행한다.
-5. **다국어 문자열 관리:** 앱 내 모든 사용자 노출 텍스트는 하드코딩 없이 Room DB(AppStrings)로 관리하고 설정 언어에 따라 즉시 반영한다.
+5. **다국어 문자열 관리:** 앱 내 모든 사용자 노출 텍스트는 하드코딩 없이 Room DB(AppStrings)로 관리하고 설정 언어에 따라 즉시 반영한다. 단, AndroidManifest 필수 리소스인 런처 라벨(app_name)은 res/values/strings.xml에 한정하여 예외 허용함. 런처 라벨은 앱 내 언어 설정이 아닌 시스템 로캘을 따르며, 필요 시 values-en/ja/zh 로케일 리소스로 제공함.
 6. **화면 방향 양방향 지원:** 전 화면 가로/세로 모드를 모두 지원하며, Activity의 screenOrientation 고정을 지양하고 회전 시 ViewModel StateFlow로 상태(측정 결과, 입력 파일명, 선택 포맷 JPEG/PNG, 히스토리 선택 항목, 설정값 등)를 보존한다.
 
 ### 2-2 Android API 설정
 
 | 항목 | 설정 | 이유 |
-|---|---:|---|
+|---|---|---|
 | `minSdk` | 28 (Android 9.0) | Compose·최신 AndroidX 및 측정·센서 모듈의 통일된 최소 실행 기준 |
 | `targetSdk` | 36 (Android 16) | 2026-08-31 이후 Google Play 신규 앱·업데이트 제출 요구사항 |
 | `compileSdk` | 36 | Target API와 동일한 SDK로 시작 |
@@ -89,7 +89,7 @@ ARCore가 모든 Android 기기에서 동작하는 것은 아니므로 OS 버전
 - 오브젝트 측정: 카메라 필수, ARCore 지원 여부 확인 필요. Depth API 미지원 시 측정 기능을 제한하거나 대체 모드로 전환한다.
 - 나침반: Sensor.TYPE_ROTATION_VECTOR 또는 TYPE_ACCELEROMETER + TYPE_MAGNETIC_FIELD 조합이 필요하다. 회전 벡터 센서와 가속도계+자기장 센서 조합 모두 사용할 수 없으면 나침반 기능을 비활성화하고 사용자에게 안내한다. TYPE_GYROSCOPE는 회전 변화 안정화 보조 센서로 활용한다.
 - 수평계: TYPE_ACCELEROMETER가 필요하다. TYPE_GYROSCOPE 및 TYPE_ROTATION_VECTOR는 동작 중 안정성·필터링을 위한 보조 센서로 활용하며 필수로 강제하지 않는다.
-- 진북: 자기 편각 계산을 위해 GeomagneticField를 사용하며, 사용자가 진북 모드를 선택한 경우에만 위치 권한을 요청한다. 권한 미허용 또는 미부여 시 자기 북쪽(Magnetic North) 모드를 유지한다.   
+- 진북: 자기 편각 계산을 위해 GeomagneticField를 사용하며, 사용자가 진북 모드를 선택한 경우에만 **대략적 위치 권한(ACCESS_COARSE_LOCATION)**을 요청한다. 자기 편각은 수 km 오차에 둔감하므로 정밀 위치(ACCESS_FINE_LOCATION)는 요청·선언하지 않는다. 권한 미허용 또는 미부여 시 자기 북쪽(Magnetic North) 모드를 유지한다.  
 
 ---
 
@@ -142,10 +142,10 @@ ARCore가 모든 Android 기기에서 동작하는 것은 아니므로 OS 버전
 - **표시 및 조작 요소:** 
   1. 회전하는 나침반 다이얼(방위각 반대 방향 회전으로 북쪽 정렬), 방위각(0~359.9°), 8방위 또는 16방위 문자, 자기 북쪽/진북 모드, 센서 정확도 및 자기장 간섭 경고를 표시함.
   2. 화면 하단에 보정(Calibration) 버튼을 배치하고 터치 시 보정 다이얼로그를 띄우며, 가로로 누운 8자(∞) 모양 동작 안내와 자기장 간섭 환경(철제 구조물·자석·스피커 등) 이탈 안내를 함께 제공함.
-- **개발요소:** TYPE_ROTATION_VECTOR 우선(대체 TYPE_ACCELEROMETER + TYPE_MAGNETIC_FIELD 조합, TYPE_GYROSCOPE 보조 활용), 자기 북쪽 기본·진북 선택 시 위치 권한 요청 및 GeomagneticField 자기 편각 적용, 화면 회전 축 보정, onResume 리스너 등록 및 onPause 해제를 적용함.
+- **개발요소:** TYPE_ROTATION_VECTOR 우선(대체 TYPE_ACCELEROMETER + TYPE_MAGNETIC_FIELD 조합, TYPE_GYROSCOPE 보조 활용), 자기 북쪽 기본·진북 선택 시 대략적 위치 권한(ACCESS_COARSE_LOCATION) 요청 및 GeomagneticField 자기 편각 적용, 화면 회전 축 보정, onResume 리스너 등록 및 onPause 해제를 적용함. 위치는 getLastKnownLocation() 1회 조회 우선, 실패 시 API 30 이상 getCurrentLocation() 1회 사용하며(연속 업데이트 미사용), 편각 산출 후 좌표는 폐기하고, 권한 거부·위치 미취득 시 자기 북쪽 유지 상태를 StateFlow로 UI에 전달함.
 
 ### 3-4. 수평계 (MainHomeScreen — 수평계 뷰)
-- **하단 전환 바 연동:** MainHomeScreen 단의 수평 버튼 선택 시 메인 콘텐츠 영역을 수평계 뷰로 전환함.
+- **하단 전환 바 연동:** MainHomeScreen 하단의 수평 버튼 선택 시 메인 콘텐츠 영역을 수평계 뷰로 전환함.
 - **표시 및 조작 요소:** 원형 버블 또는 십자형 수평 인디케이터, 좌우 기울기(Roll), 앞뒤 기울기(Pitch), 수평 기준 0.0° 대비 편차, 허용 오차(±0.5°, ±1.0°, ±2.0° 등) 기준 수평 상태 및 화면 방향(Portrait/Landscape)에 따른 축 변환 결과를 표시함.
 - **개발 요소:** TYPE_ACCELEROMETER 기반 정적 기울기 추정을 기본으로 하고 TYPE_GYROSCOPE 및 TYPE_ROTATION_VECTOR를 보조 활용하며, 화면 회전(Display rotation) 상태에 맞게 좌표축을 재매핑하고 onResume 등록 및 onPause 해제를 수행함.   
 
@@ -163,12 +163,12 @@ ARCore가 모든 Android 기기에서 동작하는 것은 아니므로 OS 버전
   1. 단위 선택 목록: 미터법, 야드법
   2. SelectedUnit enum에 미터법·야드법 단위를 정의하며, 모든 내부 거리·치수 기준(m)에서 환산하여 앱 전 화면에 공통 적용함.
 - **진북 사용 여부:**
-  1. 진북 사용 여부를 라디오 버튼(Y/N)으로 선택하며, 진북 선택 시에만 위치 권한을 요청하고 GeomagneticField 자기 편각을 적용함.
+  1. 진북 사용 여부를 라디오 버튼(Y/N)으로 선택하며, 진북 선택 시에만 대략적 위치 권한(ACCESS_COARSE_LOCATION)을 요청하고 GeomagneticField 자기 편각을 적용함. 권한 거부 시 자기 북쪽 모드를 유지하고 안내 문구를 표시함..
   2. 보정 버튼을 배치하여 터치 시 보정 다이얼로그(8자 ∞ 동작 및 자기장 간섭 환경 안내)를 출력함.
 - **수평 허용 오차, 측정 품질 안내:**
   1. 수평계 기준 허용 오차(예: ±0.5°, ±1.0°, ±2.0°)를 설정함.
   2. 측정 품질(양호 / 주의 / 측정 불가) 판정 기준 및 반사·투명·저텍스처·가림·원거리 등 한계 조건에 대한 측정 품질 안내를 제공함.
-- **초기 설정 상태 관리:** 설정 완료 여부는 SharedPreferences setup_done Boolean으로 관리함.
+- **초기 설정 상태 관리:** 설정 완료 여부는 Preferences DataStore의 setup_done Boolean 키로 관리하며, SharedPreferences는 사용하지 않음. 앱 시작 시 setup_done 조회는 비동기이므로 조회 완료 전에는 로딩 상태(스플래시)를 유지한 뒤 시작 화면(SettingScreen/MainHomeScreen)을 결정함.
 
 ### 3-7. 다국어(i18n) 처리 원칙
 - **동적 문자열 관리:**
@@ -178,13 +178,13 @@ ARCore가 모든 Android 기기에서 동작하는 것은 아니므로 OS 버전
   1. 언어 변경 시 StateFlow를 통해 전체 UI를 즉시 갱신함.
   2. 앱 미시작 또는 초기 기본값(defaultStrings)은 한국어 기준으로 설정함.
 
-## 3-8. 인앱 업데이트기능
+### 3-8. 인앱 업데이트 기능
 - **유연한 업데이트(FLEXIBLE) 방식:**
   1. 앱 실행 시 Google Play In-App Update API로 업데이트 가능 여부를 확인하고, FLEXIBLE 모드로 백그라운드 다운로드를 진행함.
   2. 다운로드가 완료되면 사용자에게 재실행(completeUpdate())을 안내하여 업데이트를 마무리하도록 유도함.
 - **가로/세로 회전 및 수명주기 대응:** 화면 회전(Portrait/Landscape) 중에도 다운로드 진행 상태 및 재실행 안내 상태가 유실되지 않도록 관리하고, 업데이트 확인·설치 예외 시 앱 기본 동작이 중단되지 않도록 처리함.   
 
-## 3-9. 광고 게재 및 테스트 기기 광고 제한 (AdManager / AdBanner)
+### 3-9. 광고 게재 및 테스트 기기 광고 제한 (AdManager / AdBanner)
 - **광고 배치 및 오클릭 방지:**
   1. 하단 배너 광고(AdBanner)는 조작 버튼(측정·나침반·수평 전환, 저장·재측정 등), 터치 대상 선택 영역, 측정 히스토리 목록과 여백을 확보하여 세로/가로 모드 모두에서 오클릭 및 화면 가림을 방지함.
   2. 전면 광고는 측정 버튼 터치 후 전면 미리보기 화면 전환 등 명확한 단계 전환 시점에만 노출하며, 측정 조작 직전이나 수치/결과 확인을 방해하는 시점에는 노출하지 않음.
@@ -212,7 +212,7 @@ com.frankensosege.frankentools/
 │   │   ├── ExportFormat.kt               # JPEG / PNG 포맷 Enum
 │   │   └── SelectedUnit.kt               # 미터법 / 야드법 단위 Enum
 │   ├── preferences/
-│   │   └── SettingsPreferences.kt        # setup_done, 단위, 진북, 수평 허용 오차, 품질 안내 저장소
+│   │   └── SettingsPreferences.kt        # Preferences DataStore 기반 설정 저장소(setup_done, 단위, 진북, 수평 허용 오차, 품질 안내)
 │   ├── repository/
 │   │   ├── MeasurementRepository.kt      # 측정 기록 저장·조회·삭제 인터페이스
 │   │   └── MeasurementRepositoryImpl.kt  # Room 및 로컬 파일 저장소 구현체
@@ -287,11 +287,11 @@ com.frankensosege.frankentools/
 
 ### 반드시 지켜야 할 원칙
 
-1. **새 UI 텍스트 추가 시**: `AppStrings` data class 필드 추가 → `StringsDatabase`의 4개 언어 모두 값 추가 → `StringsRepository.toAppStrings()` 매핑 추가 → `MainViewModel.defaultStrings` 추가 (영어 기준) — 이 4곳을 반드시 동시에 수정 및 FrankenToolsApp.onCreate() 시드 기준 유지.
+1. **새 UI 텍스트 추가 시**: `AppStrings` data class 필드 추가 → `StringsDatabase`의 4개 언어 모두 값 추가 → `StringsRepository.toAppStrings()` 매핑 추가 → `MainHomeViewModel.defaultStrings` 추가 (한국어 기준) — 이 4곳을 반드시 동시에 수정 및 FrankenToolsApp.onCreate() 시드 기준 유지.
 2. **새 언어 추가 금지**: 현재 4개 언어(EN/KO/JA/ZH)가 확정 목록. 추가 필요 시 가이드라인 개정 후 반영함.
-3. **하드코딩 문자열 금지**: 모든 사용자 노출 텍스트는 strings.*를 참조하며, 하드코딩을 금지함.
+3. **하드코딩 문자열 금지**: 모든 사용자 노출 텍스트는 strings.*를 참조하며, 하드코딩을 금지함. 예외: 런처 라벨 app_name(strings.xml). 그 외 사용자 노출 텍스트는 예외 없음.
 4. **DB 스키마 변경 시**: AppDatabase 또는 StringsDatabase 스키마 변경 시 반드시 데이터베이스 버전 번호를 상향하고 마이그레이션/시드 흐름을 점검함.
-5. **개인정보 및 저장소 보호:** 카메라 원본 프레임은 저장하지 않고 메모리에서 처리하며, 사용자가 전면 미리보기에서 [저장]을 확정한 합성 이미지 및 측정 기록만 로컬에 보관함([재측정] 또는 미저장 시 폐기). 진북(True North) 선택 시에만 위치 권한을 요청하며 위치 좌표를 서버로 전송하지 않음.
+5. **개인정보 및 저장소 보호:** 카메라 원본 프레임은 저장하지 않고 메모리에서 처리하며, 사용자가 전면 미리보기에서 [저장]을 확정한 합성 이미지 및 측정 기록만 로컬에 보관함([재측정] 또는 미저장 시 폐기). 진북(True North) 선택 시에만 위치 권한을 요청하며 위치 좌표를 서버로 전송하지 않음. 위치는 COARSE 수준만 사용하며, 편각 산출 직후 좌표는 저장하지 않고 폐기함(캐시는 메모리 한정).
 6. **화면 방향·수명주기·리소스 관리:** 전 화면 가로(Landscape)/세로(Portrait) 모드를 모두 지원하며 화면 회전 시 ViewModel StateFlow 상태를 유지하고, ARCore setDisplayGeometry 및 나침반·수평계 좌표축을 재매핑함. ARCore 카메라 좌표계와 SensorManager 좌표계를 혼합 연산하지 않으며, 화면 이탈 및 onPause 시 카메라·ARCore·센서 리소스를 즉시 해제함.
 7. **광고·테스트 기기 제한·인앱 업데이트 검증:** BuildConfig.DEBUG 및 코드에 등록된 AdMob 테스트 기기 ID 환경에서는 테스트 광고만 노출되도록 제한하고, 릴리스 빌드에서는 실광고 노출 및 app/build.gradle.kts의 debug/release 광고 ID 구성을 검증함. Google Play In-App Update(FLEXIBLE)는 백그라운드 다운로드 후 재실행 안내가 정상 동작하는지 확인함.
 8. **AI 모델·라이선스·스토어 심사 정합성:** Detector, Segmenter, Depth 모델의 코드 및 가중치 라이선스와 마스코트 그래픽 자산·오픈소스 라이브러리의 상업 이용 및 고지 의무를 확인하고, minSdk 28·targetSdk 36·arm64-v8a 및 개인정보처리방침/데이터 보안(Data Safety) 선언과 실제 앱 기능의 일치를 점검함.   
@@ -413,5 +413,39 @@ com.frankensosege.frankentools/
 - **측정 및 저장 검증:** ARCore·Depth 미지원 기기 대체/제한 동작, Raw Depth Confidence 필터링, intrinsics·해상도 차이 반영, 마스크 외부 Depth 제외, 품질 저하 조건 안내, 전면 미리보기 → 파일명(자동 제시·수정) 및 JPEG/PNG 선택 저장 → Room DB 기록 및 히스토리 사진 조회 정상 동작.
 - **광고·업데이트·회전·성능 검증:** BuildConfig.DEBUG 및 테스트 기기 ID 환경에서 테스트 광고만 노출, 릴리스 실광고 및 FLEXIBLE 백그라운드 다운로드 후 재실행 안내 동작, 가로/세로 회전 시 상태 보존 및 오클릭 없음, 저사양/장시간 측정 시 메모리·발열·배터리 및 리소스 해제 확인.
 - **정확도 시험 방법:** 거리 구간별(예: 0.5m, 1m, 2m, 3m, 5m) 기준 물체와 캘리퍼스 등 기준 측정기로 실측치를 확보하고, 표면 재질·조명·물체 크기·기기 모델별 반복 측정의 평균 오차·절대 오차·표준편차를 기록하여 오차 분포로 평가한다.[cite: 7, 8, 10, 11]Android_AI_Object_Measurement_App_Design.md 보관/삭제 권고위 7장까지 DesignGuideLine.md에 통합되었으므로, 원본 설계서는 참고용 아카이브로 보관하거나 정리하셔도 핵심 측정·센서·ARCore·성능·검증 기준이 누락되지 않습니다.
+
+---
+
+## 8. 개인정보·Data Safety·오픈소스 라이선스 고지
+
+### 8-1. 개인정보 및 Google Play Data Safety 선언 기준
+| 항목 | 수집 여부 | 처리 방식 | 비고 |
+|---|---|---|---|
+| 대략적 위치(ACCESS_COARSE_LOCATION) | 선택적(진북 사용 시에만) | 기기 내 처리, 서버 미전송, 저장 안 함 | 편각 산출 직후 좌표 폐기 |
+| 카메라 영상 | 앱 사용 중 처리 | 원본 프레임 비저장, 서버 미전송 | ARCore(Google Play Services for AR)가 프레임을 처리하므로 ARCore 개인정보 고지 요건 이행 필요 |
+| 저장 이미지·측정 기록 | 사용자가 [저장] 확정한 분만 | 로컬 저장소·Room DB, 서버 미전송 | 앱 삭제 시 함께 삭제됨 |
+| 광고 데이터 | AdMob SDK가 수집 | 광고 ID·기기 정보 등 SDK 수집 항목 별도 선언 | 지역별 동의(UMP) 필요 여부 검토 |
+| 인앱 업데이트 | 별도 수집 없음 | Play 배포본에서만 동작 | - |
+
+1. Data Safety 선언·개인정보처리방침은 실제 앱 기능과 일치해야 하며, 기능·SDK 변경 시마다 동기화 점검함.
+2. 개인정보처리방침 URL을 스토어에 등록함(AdMob 사용 및 위치·카메라 권한 사용 근거).
+3. ARCore 고지 문구는 Phase 6에서 Google 공식 문서 원문을 재확인한 뒤 확정 기재함.
+
+### 8-2. 오픈소스·SDK 라이선스 고지
+| 구성요소 | 라이선스(잠정) | 필수 고지·주의 |
+|---|---|---|
+| AndroidX / Compose / Room / DataStore | Apache 2.0 | NOTICE 및 오픈소스 고지 포함 |
+| Kotlin / Coroutines | Apache 2.0 | 동일 |
+| ARCore SDK | Apache 2.0(SDK), 서비스는 Google 약관 | Google Play Services for AR 사용 고지, Cloud Anchors 미사용 확인 |
+| AdMob(Play Services Ads) | Google AdMob 정책 | 개인정보처리방침·Data Safety 광고 ID 선언, 오클릭 유도 배치 금지(3-9 부합) |
+| Play In-App Update | Android SDK 라이선스 | Play 배포본 한정 |
+| Slack Compose Lint | Apache 2.0 | 개발 전용(`lintChecks`), 배포물 미포함 |
+| EfficientDet-Lite0 / YOLOX-Nano | Apache 2.0(잠정) | 가중치 출처·학습 데이터(COCO) 라이선스 별도 확인 |
+| MiDaS v2.1 Small | MIT(잠정) | 저작권 고지문 포함, 변환 모델 배포 조건 확인 |
+| Interactive Segmentation 모델 | 모델 확정 후 기재 | Phase 5 확정 시 라이선스 확인 필수 |
+
+1. 위 라이선스는 잠정값이며, 모델·라이브러리 확정 시점(Phase 5~6)에 라이선스 원문을 재확인하여 확정 기재함.
+2. 의존성 추가·버전 변경·모델 교체 시 본 표를 즉시 갱신함.
+3. 상업 이용 및 고지 의무가 불명확한 구성요소는 릴리스 빌드에 포함하지 않음.
 
 ---

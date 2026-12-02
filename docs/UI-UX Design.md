@@ -15,37 +15,37 @@
 ## 2. 개별 UI 디자인
 ### 2-1. 메인 화면 프레임(MainHomeScreen)
 - 상단에 햄버거 메뉴 아이콘과 프랑켄툴즈 마스코트 아이콘을 배치하고, 중앙 콘텐츠 영역은 각 뷰가 들어갈 빈 공간으로 비워 두었으며, 하단에는 측정 / 나침반 / 수평 버튼을 배치
-![MainHomeScreen(MainHomeScreen.png)](./imeges/MainHomeScreen.png) 
+![MainHomeScreen(MainHomeScreen.png)](./images/MainHomeScreen.png) 
 
-### 2-1. 오브젝트 측정 뷰 (MainHomeScreen — 측정 탭)
+### 2-2. 오브젝트 측정 뷰 (MainHomeScreen — 측정 탭)
 - **화면 구성:** 상단 햄버거 메뉴 및 방위/수평 토글 접근, 상단 십자(+) 방위 표시, 좌/우 수평 정도(Roll/Pitch) 인디케이터, 중앙 카메라 프리뷰·자동 감지 박스·터치 Segmentation Mask·3D 박스, 하단 거리(대표/표면/중심) 및 가로·세로·깊이·품질(양호/주의/측정 불가) 카드, 최하단 측정/나침반/수평 전환 바 및 배너 광고 영역으로 구성함.
 - **인터랙션:** 화면 터치로 대상 마스크를 지정·재선택하고, 측정 실행 시 전면 광고 노출 후 MainHomeScreen 내 전면 미리보기 화면으로 전환함.
-![MainHomeScreen — 측정 탭(measure_view.png)](./imeges/measure_view.png)
+![MainHomeScreen — 측정 탭(measure_view.png)](./images/measure_view.png)
 
-### 2-2. 나침반 뷰 (MainHomeScreen — 나침반 탭)
+### 2-3. 나침반 뷰 (MainHomeScreen — 나침반 탭)
 - **화면 구성:** 회전하는 원형 나침반 다이얼(방위각 반대 방향 회전으로 북쪽 정렬), 0~359.9° 방위각과 8/16방위 문자, 자기 북쪽/진북 모드 표시, 센서 정확도 및 자기장 간섭 경고, 하단 보정(Calibration) 버튼(터치 시 가로로 누운 8자 ∞ 보정 다이얼로그 호출)과 하단 전환 바를 배치함.  
-![MainHomeScreen — 나침반 탭(compass_view.png)](./imeges/compass_view.png) 
+![MainHomeScreen — 나침반 탭(compass_view.png)](./images/compass_view.png) 
 
-### 2-3. 수평계 뷰 (MainHomeScreen — 수평 탭)
+### 2-4. 수평계 뷰 (MainHomeScreen — 수평 탭)
 - **화면 구성:** 중앙 원형 버블/십자형 수평 인디케이터와 허용 오차(±0.5°, ±1.0°, ±2.0°) 링, Roll/Pitch 수치, 0.0° 기준 편차 및 수평 상태(abs(roll) <= tolerance 및 abs(pitch) <= tolerance), Portrait/Landscape 회전 축 재매핑 결과, 하단 전환 바를 구성함.   
-![MainHomeScreen — 수평 탭(level_view.png)](./imeges/level_view.png)
+![MainHomeScreen — 수평 탭(level_view.png)](./images/level_view.png)
 
-### 2-4. 전면 미리보기 및 측정 히스토리 뷰 (MainHomeScreen — 전면 미리보기)
+### 2-5. 미리보기 및 측정 히스토리 뷰 (미리보기)
 - **화면 구성:**  상단/중앙에 상단 방위·좌우 수평·마스크/치수/품질이 합성된 측정 이미지를 표시하고, 그 아래에 [저장](파일명 자동 제시·수정 및 JPEG/PNG 포맷 선택)과 [재측정] 버튼을 배치하며, 버튼 아래에 측정 히스토리 목록을 구성해 항목 터치 시 저장된 측정 사진을 조회할 수 있도록 함.
-![전면 미리보기(preview.png)](./imeges/preview.png)
+![미리보기(preview.png)](./images/preview.png)
 
-### 2-5. 파일명(자동 제시) 및 JPEG/PNG 선택 저장 다이알로그
+### 2-6. 파일명(자동 제시) 및 JPEG/PNG 선택 저장 다이얼로그
 - **파일명 자동 제시 및 수정:** 측정 일시·대상 기준 자동 생성된 기본 파일명을 입력란에 미리 채워 표시하고 사용자가 직접 수정 가능하도록 구성
 - **포맷 선택(JPEG / PNG):** 단일 선택(RadioButton 접근성 규칙 적용)으로 JPEG 또는 PNG 포맷을 선택
 - **저장 / 취소 액션:** 하단에 저장 및 취소 버튼을 명확히 분리 배치해 의도치 않은 저장이나 오클릭 방지
-![저장 다이알로그(save_dialog.png)](./imeges/save_dialog.png)
+![저장 다이알로그(save_dialog.png)](./images/save_dialog.png)
 
-### 2-6. 설정 화면 (SettingScreen)
+### 2-7. 설정 화면 (SettingScreen)
 - **언어 선택:** 영어 / 한국어 / 일본어 / 중국어 4개만 선택 가능하도록 구성
 - **단위 선택:** 미터법 / 야드법 선택 UI 제공(내부 m 기준 환산 및 전 화면 공통 적용)
 - **진북 사용 여부 및 보정:** 진북 사용 라디오 버튼(Y/N)과 함께 터치 시 8자(∞) 보정 다이얼로그를 여는 보정 버튼 배치
 - **수평 허용 오차 및 측정 품질 안내:** 허용 오차(±0.5°, ±1.0°, ±2.0°) 선택과 양호/주의/측정 불가 및 반사·투명·저텍스처·가림·원거리 한계 안내 카드 구성   
-![전면 설정(settings.png)](./imeges/settings.png)
+![설정 화면(settings.png)](./images/settings.png)
 
 
 ---
