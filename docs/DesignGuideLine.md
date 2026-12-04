@@ -169,6 +169,7 @@ ARCore가 모든 Android 기기에서 동작하는 것은 아니므로 OS 버전
   1. 수평계 기준 허용 오차(예: ±0.5°, ±1.0°, ±2.0°)를 설정함.
   2. 측정 품질(양호 / 주의 / 측정 불가) 판정 기준 및 반사·투명·저텍스처·가림·원거리 등 한계 조건에 대한 측정 품질 안내를 제공함.
 - **초기 설정 상태 관리:** 설정 완료 여부는 Preferences DataStore의 setup_done Boolean 키로 관리하며, SharedPreferences는 사용하지 않음. 앱 시작 시 setup_done 조회는 비동기이므로 조회 완료 전에는 로딩 상태(스플래시)를 유지한 뒤 시작 화면(SettingScreen/MainHomeScreen)을 결정함.
+- **오픈소스 라이선스:** 설정 화면 하위 메뉴 항목 터치 시 오픈소스 라이선스 고지 화면으로 이동함. 구성요소명·버전·라이선스 유형·고지문을 목록으로 표시하고 항목 터치 시 고지문을 펼침. 메뉴명·화면 제목 등 UI 텍스트는 AppStrings를 사용하며, 라이선스 원문은 번역 대상에서 제외함. 목록 데이터는 8-2 표와 동기화하여 수동 관리함.
 
 ### 3-7. 다국어(i18n) 처리 원칙
 - **동적 문자열 관리:**
@@ -208,6 +209,7 @@ com.frankensosege.frankentools/
 │   │   ├── AppDatabase.kt                # 측정 기록 등 앱 Room DB
 │   │   └── MeasurementRecordDao.kt       # 측정 기록 조회·저장·삭제 DAO
 │   ├── model/
+│   │   ├── OpenSourceLicense.kt          # 라이선스 항목 데이터 클래스 및 정적 목록
 │   │   ├── MeasurementRecordEntity.kt    # 측정값·방위·수평·품질·파일경로/포맷 엔티티
 │   │   ├── ExportFormat.kt               # JPEG / PNG 포맷 Enum
 │   │   └── SelectedUnit.kt               # 미터법 / 야드법 단위 Enum
@@ -264,9 +266,10 @@ com.frankensosege.frankentools/
 │   │   ├── ExportPreviewContent.kt       # 전면 미리보기(합성 이미지, 저장/재측정 버튼, 측정 히스토리 목록 및 사진 조회)
 │   │   └── ExportSaveDialogOrSheet.kt    # 파일명(자동 제시·수정) 및 JPEG/PNG 포맷 선택 저장 UI
 │   ├── setting/
+│   │   ├── OpenSourceLicenseScreen.kt    # 라이선스 고지 화면
 │   │   ├── SettingScreen.kt              # 언어(EN/KO/JA/ZH), 단위, 진북+보정, 수평 허용 오차, 품질 안내 설정
 │   │   ├── SettingViewModel.kt           # 설정 UDF 상태 관리
-│   │   └── SettingUiState.kt           # 설정 UI 상태 모델
+│   │   └── SettingUiState.kt             # 설정 UI 상태 모델
 │   ├── navigation/
 │   │   └── FrankenToolsNavHost.kt        # 화면 간 내비게이션 경로 및 상태 전달
 │   └── theme/
@@ -447,5 +450,6 @@ com.frankensosege.frankentools/
 1. 위 라이선스는 잠정값이며, 모델·라이브러리 확정 시점(Phase 5~6)에 라이선스 원문을 재확인하여 확정 기재함.
 2. 의존성 추가·버전 변경·모델 교체 시 본 표를 즉시 갱신함.
 3. 상업 이용 및 고지 의무가 불명확한 구성요소는 릴리스 빌드에 포함하지 않음.
+4. 앱 내 오픈소스 라이선스 화면은 본 표와 동기화하며, 표 갱신 시 화면 데이터를 동시에 갱신함.
 
 ---
