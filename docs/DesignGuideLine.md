@@ -1,6 +1,6 @@
 # 프랑켄툴즈(Franken Tools) — 프로젝트 개발 가이드라인
-- 문서 버전: 2.0 (통합 최종본)
-- 기준일: 2026-11-30
+- 문서 버전: 2.1 (통합 최종본)
+- 기준일: 2026-12-07
 - 플랫폼 및 UI: Android Native (Kotlin + 100% Jetpack Compose, @Preview 가로/세로 포함, Slack Compose Lint 전면 준수)
 - 아키텍처: MVVM (MutableStateFlow/StateFlow + collectAsStateWithLifecycle) + Kotlin Coroutines (Dispatchers.Default/IO) + Room DB
 - 최소/타겟 SDK 및 ABI: minSdk 28 (Android 9.0) / targetSdk 36 (Android 16) / compileSdk 36 / arm64-v8a 필수
@@ -40,7 +40,7 @@
 - ARCore는 필수 기능이 아닌 선택 기능(com.google.ar.core optional)으로 선언한다. ARCore 미지원 기기에서도 나침반과 수평계는 동작해야 한다.
 - AI 모델은 교체 가능하게 설계한다. Detector, Segmenter, Depth estimator를 단일 모델에 종속시키지 않으며, Detector보다 ARCore Depth와 3D Geometry 엔진을 먼저 검증한다.
 - 모든 내부 거리 및 치수 기준 단위는 meter(m)로 통일하고, 화면 표시 및 단위 설정(미터법/야드법 및 m/cm/mm)에 맞춰 환산한다.
-- 온디바이스 처리를 기본으로 한다. 카메라 원본 프레임은 저장하지 않으며, 사용자가 전면 미리보기에서 [저장]을 확정한 합성 이미지와 측정 기록만 로컬에 보관한다.
+- 온디바이스 처리를 기본으로 한다. 카메라 원본 프레임은 저장하지 않으며, 사용자가 전면 미리보기에서 [저장]을 확정한 합성 이미지는 앱 전용 저장소의 images/ 폴더에, 측정 기록은 Room DB에 보관한다.
 - 측정 정확도 ±1~2cm는 제품 목표 및 검증 기준이지 모든 기기·거리·물체·환경에서 보장되는 성능이 아니며, 품질 저하 조건 및 한계를 사용자에게 투명하게 안내한다.
 ---
 
@@ -81,6 +81,7 @@ ARCore가 모든 Android 기기에서 동작하는 것은 아니므로 OS 버전
 | 센서 | 가속도계 | 가속도계 + 자이로스코프 + 자기장 센서 |
 | AR | ARCore 지원 기기 | ARCore Depth API 지원 기기 |
 | 저장 공간 | 앱 및 모델/기록 저장 공간 | 모델 및 측정 기록 포함 여유 공간 1GB 이상 |
+| 빌드 도구 | AGP 9.0.1, Gradle 9.5.0(래퍼), Kotlin 2.2.20(kotlin-android 플러그인 적용), KSP 2.2.20-2.0.4, JDK 17 타깃. | KSP 호환 문제로 android.builtInKotlin=false, android.newDsl=false opt-out을 적용하며, AGP 10 전환 전 KSP의 내장 Kotlin 호환 여부를 재검토하여 opt-out을 해제함. |
 
 위 RAM·CPU 권장치는 Google의 ARCore 공식 최소사양 인증값이 아니라, 카메라·Depth·AI 추론을 함께 실행하기 위한 **제품 설계 기준**이다. 실제 지원 기기는 ARCore 지원 기기 목록 및 앱 내 기기 테스트 결과로 확정한다.
 
@@ -132,8 +133,10 @@ ARCore가 모든 Android 기기에서 동작하는 것은 아니므로 OS 버전
 - **표시 및 조작 요소:** 
   1. 카메라 프리뷰, 선택적 자동 감지 박스, 터치 기반 Interactive Segmentation Mask를 표시한다.
   2. 거리(대표 거리 기본값, 표면 거리, 중심 거리 정의 지원) 및 가로·세로·깊이 치수, 측정 품질(양호 / 주의 / 측정 불가)을 표시한다.
-  3. 측정 실행 액션 터치 시 측정을 확정하고, AdMob 전면 광고 노출 후 MainHomeScreen 내에서 전면 미리보기 화면으로 전환한다.   
+  3. 측정 실행 액션 터치 시 측정을 확정하고, AdMob 전면 광고 노출 후 MainHomeScreen 내에서 전면 미리보기 화면으로 전환한다.
+  4. MainHomeScreen 화면 우상단 
 - **상단 메뉴 및 내비게이션 드로어:** 화면 상단에 햄버거 메뉴(가로줄 3개)를 배치하고 터치 또는 측면 스와이프 시 내비게이션 드로어를 열어 언어, 단위, 측정 화면 내 방위/수평 표시 여부를 다시 선택할 수 있도록 함.
+- **테마 전환 아이콘(MainHomeScreen 공통):** 화면 우상단에 라이트/다크 테마 전환 아이콘을 배치하며 측정·나침반·수평 뷰에서 공통 표시함. 아이콘은 현재 적용 테마를 표시하고 터치 시 토글하며, 선택값은 DataStore(theme_mode)에 저장함. 저장값이 없으면 시각 기준(06:00~18:00 라이트, 18:00~06:00 다크)으로 초기 테마를 결정하고 시스템 라이트/다크 설정과는 연동하지 않음. 아이콘에는 AppStrings 기반 contentDescription을 제공함(6-6-1).
 - **HUD 오버레이 배치 및 좌표계 분리:** 화면 상단에 십자(+) 형태 방위 표시, 좌/우에 수평 정도(Roll/Pitch) 인디케이터를 배치함. ARCore 카메라 좌표계와 SensorManager 좌표계를 직접 혼합 연산하지 않고 분리하며, 캡처 시점의 센서 스냅샷 값을 오버레이 및 저장 데이터에 반영함.
 - **가로/세로 대응:** 세로 모드에서는 상/중/하 수직 구성, 가로 모드에서는 프리뷰/HUD 영역과 치수·컨트롤 패널의 좌/우 분할 구성을 적용하고, ARCore setDisplayGeometry 및 카메라 종횡비를 회전에 맞춰 갱신함.
 
@@ -151,8 +154,9 @@ ARCore가 모든 Android 기기에서 동작하는 것은 아니므로 OS 버전
 
 ### 3-5. 전면 미리보기 및 측정 히스토리 (MainHomeScreen — 전면 미리보기 뷰)
 - **화면 구성:** 측정 실행 후 전환되는 전면 미리보기 화면 상단/중앙에 상단 방위·좌우 수평·마스크/치수/품질이 합성된 측정 이미지를 가로/세로 비율에 맞춰 표시하고, 그 아래에 [저장] 및 [재측정] 버튼을 배치하며, 버튼 아래에 측정 히스토리 목록을 구성함.
-- **저장 및 파일명/포맷 선택:** [저장] 선택 시 자동 제시된 기본 파일명(측정 일시·대상 기준 규칙)을 확인·수정하고 JPEG / PNG 포맷을 선택한 뒤 로컬 저장소에 파일을 기록하고 Room DB에 메타데이터를 저장함.
+- **저장 및 파일명/포맷 선택:** [저장] 선택 시 자동 제시된 기본 파일명(측정 일시·대상 기준 규칙)을 확인·수정하고 JPEG / PNG 포맷을 선택한 뒤 앱 전용 저장소의 images/ 폴더(getExternalFilesDir("images"), 사용 불가 시 filesDir/images)에 파일을 기록하고 Room DB에 메타데이터를 저장함.
 - **재측정 및 히스토리 사진 조회:** [재측정] 선택 시 저장하지 않고 오브젝트 측정 뷰로 복귀하며, 하단 측정 히스토리 목록 항목을 터치하면 해당 항목으로 저장된 측정 사진을 조회할 수 있도록 함.   
+- 저장 다이얼로그 하단에 저장 위치 안내 문구(AppStrings saveLocationNotice)를 표시함.
 
 ### 3-6. 설정 화면 (SettingScreen)
 - **언어:**
@@ -168,7 +172,7 @@ ARCore가 모든 Android 기기에서 동작하는 것은 아니므로 OS 버전
 - **수평 허용 오차, 측정 품질 안내:**
   1. 수평계 기준 허용 오차(예: ±0.5°, ±1.0°, ±2.0°)를 설정함.
   2. 측정 품질(양호 / 주의 / 측정 불가) 판정 기준 및 반사·투명·저텍스처·가림·원거리 등 한계 조건에 대한 측정 품질 안내를 제공함.
-- **초기 설정 상태 관리:** 설정 완료 여부는 Preferences DataStore의 setup_done Boolean 키로 관리하며, SharedPreferences는 사용하지 않음. 앱 시작 시 setup_done 조회는 비동기이므로 조회 완료 전에는 로딩 상태(스플래시)를 유지한 뒤 시작 화면(SettingScreen/MainHomeScreen)을 결정함.
+- **초기 설정 상태 관리:** 설정 완료 여부는 Preferences DataStore의 setup_done Boolean 키로 관리하며, SharedPreferences는 사용하지 않음. 앱 시작 시 setup_done 조회는 비동기이므로 조회 완료 전에는 로딩 상태(스플래시)를 유지한 뒤 시작 화면(SettingScreen/MainHomeScreen)을 결정함. theme_mode도 Preferences DataStore에서 비동기 조회하므로 setup_done과 함께 조회 완료 전까지 로딩 상태(스플래시)를 유지하여 잘못된 테마가 잠깐 표시되는 현상을 방지함.
 - **오픈소스 라이선스:** 설정 화면 하위 메뉴 항목 터치 시 오픈소스 라이선스 고지 화면으로 이동함. 구성요소명·버전·라이선스 유형·고지문을 목록으로 표시하고 항목 터치 시 고지문을 펼침. 메뉴명·화면 제목 등 UI 텍스트는 AppStrings를 사용하며, 라이선스 원문은 번역 대상에서 제외함. 목록 데이터는 8-2 표와 동기화하여 수동 관리함.
 
 ### 3-7. 다국어(i18n) 처리 원칙
@@ -214,15 +218,18 @@ com.frankensosege.frankentools/
 │   │   ├── ExportFormat.kt               # JPEG / PNG 포맷 Enum
 │   │   └── SelectedUnit.kt               # 미터법 / 야드법 단위 Enum
 │   ├── preferences/
-│   │   └── SettingsPreferences.kt        # Preferences DataStore 기반 설정 저장소(setup_done, 단위, 진북, 수평 허용 오차, 품질 안내)
+│   │   └── SettingsPreferences.kt        # Preferences DataStore 기반 설정 저장소(setup_done, theme_mode, 단위, 진북, 수평 허용 오차, 품질 안내)
 │   ├── repository/
 │   │   ├── MeasurementRepository.kt      # 측정 기록 저장·조회·삭제 인터페이스
 │   │   └── MeasurementRepositoryImpl.kt  # Room 및 로컬 파일 저장소 구현체
 │   └── strings/
 │       ├── AppStrings.kt                 # UI 동적 문자열 데이터 클래스
+│       ├── StringKey.kt                  # 문자열 키 Enum(시드·매핑 오타 방지)
 │       ├── SupportedLanguage.kt          # EN, KO, JA, ZH Enum 클래스
+│       ├── StringEntity.kt               # Room 엔티티(language + stringKey 복합 키)
 │       ├── StringsDao.kt                 # 다국어 쿼리 DAO
-│       ├── StringsDatabase.kt          # 다국어 Room DB
+│       ├── StringsDatabase.kt            # 다국어 Room DB(파괴적 마이그레이션 허용, 시드 재생성)
+│       ├── StringsSeed.kt                # 4개 언어 시드 데이터
 │       └── StringsRepository.kt          # 다국어 데이터 제어 및 StateFlow 캐싱
 │
 ├── measurement/                          # 오브젝트 측정·합성 렌더링 엔진
@@ -245,11 +252,11 @@ com.frankensosege.frankentools/
 │   └── MagneticDeclinationProvider.kt    # 위치 기반 GeomagneticField 자기 편각 계산(진북)
 │
 ├── ui/
-│   ├── components/                       # 공통 Compose 컴포넌트(상단 방위, 좌우 수평, 드로어, 8자 보정 다이얼로그 등)
+│   ├── components/                       # 공통 Compose 컴포넌트(상단 방위, 좌우 수평, 드로어, 테마 전환 버튼, 8자 보정 다이얼로그 등)
 │   ├── home/
 │   │   ├── MainHomeScreen.kt             # 메인 허브 화면(하단 측정/나침반/수평 전환 및 전면 미리보기 전환)
-│   │   ├── MainHomeViewModel.kt          # 메인·탭 전환·전면 미리보기·저장/재측정·히스토리 상태 관리
-│   │   └── MainHomeUiState.kt            # 메인·미리보기·파일명/포맷·히스토리 UI 상태 모델
+│   │   ├── MainHomeViewModel.kt          # 메인·탭 전환·전면 미리보기·저장/재측정·히스토리·테마 토글 상태 관리
+│   │   └── MainHomeUiState.kt            # 메인·미리보기·파일명/포맷·히스토리·테마(themeMode) UI 상태 모델
 │   ├── measurement/
 │   │   ├── MeasurementScreen.kt          # 오브젝트 측정 뷰(상단 방위·좌우 수평·치수·품질·드로어)
 │   │   ├── MeasurementViewModel.kt       # 측정 파이프라인 및 캡처 시점 센서 스냅샷 상태 관리
@@ -274,14 +281,15 @@ com.frankensosege.frankentools/
 │   │   └── FrankenToolsNavHost.kt        # 화면 간 내비게이션 경로 및 상태 전달
 │   └── theme/
 │       ├── Color.kt                      # 디자인 시스템 컬러 정의
-│       ├── Theme.kt                      # Compose 테마 래퍼
-│       └── Type.kt                       # 타이포그래피 시스템
+│       ├── Theme.kt                      # Compose 테마 래퍼(라이트/다크, 다이내믹 컬러 미사용)
+│       ├── Type.kt                       # 타이포그래피 시스템
+│       └── QualityColors.kt              # 측정 품질 상태 색상 확장 프로퍼티(primary/secondary/error 역할)
 │
 └── utils/
     ├── AdManager.kt                      # 배너/전면 광고 제어 및 테스트 기기 제한(DEBUG + 테스트 기기 ID)
     ├── AdBanner.kt                       # 하단 배너 Compose 래퍼(오클릭 방지 여백·가로/세로 대응)
     ├── InAppUpdateManager.kt             # Google Play In-App Update(FLEXIBLE 백그라운드 다운로드·재실행 안내)
-    ├── FileNameGenerator.kt              # 측정 결과 기반 기본 파일명 자동 생성 유틸리티
+    ├── FileNameGenerator.kt              # 기본 파일명 자동 생성 및 사용자 입력 파일명 정제(경로 구분자·금지 문자 제거)
     └── PermissionCoordinator.kt          # 카메라·위치(진북) 런타임 권한 요청 조율
 ```
 ---
@@ -290,14 +298,15 @@ com.frankensosege.frankentools/
 
 ### 반드시 지켜야 할 원칙
 
-1. **새 UI 텍스트 추가 시**: `AppStrings` data class 필드 추가 → `StringsDatabase`의 4개 언어 모두 값 추가 → `StringsRepository.toAppStrings()` 매핑 추가 → `MainHomeViewModel.defaultStrings` 추가 (한국어 기준) — 이 4곳을 반드시 동시에 수정 및 FrankenToolsApp.onCreate() 시드 기준 유지.
+1. **새 UI 텍스트 추가 시**: StringKey 추가 → StringKey 항목 추가 → AppStrings data class 필드 추가 → StringsSeed의 4개 언어 모두 값 추가 → StringsRepository.toAppStrings() 매핑 추가 → MainHomeViewModel.defaultStrings 추가(한국어 기준) — 이 5곳을 반드시 동시에 수정함. 누락 여부는 StringsSeedTest(./gradlew testDebugUnitTest)로 검증하며, FrankenToolsApp.onCreate() 시드 기준을 유지함.
 2. **새 언어 추가 금지**: 현재 4개 언어(EN/KO/JA/ZH)가 확정 목록. 추가 필요 시 가이드라인 개정 후 반영함.
 3. **하드코딩 문자열 금지**: 모든 사용자 노출 텍스트는 strings.*를 참조하며, 하드코딩을 금지함. 예외: 런처 라벨 app_name(strings.xml). 그 외 사용자 노출 텍스트는 예외 없음.
-4. **DB 스키마 변경 시**: AppDatabase 또는 StringsDatabase 스키마 변경 시 반드시 데이터베이스 버전 번호를 상향하고 마이그레이션/시드 흐름을 점검함.
-5. **개인정보 및 저장소 보호:** 카메라 원본 프레임은 저장하지 않고 메모리에서 처리하며, 사용자가 전면 미리보기에서 [저장]을 확정한 합성 이미지 및 측정 기록만 로컬에 보관함([재측정] 또는 미저장 시 폐기). 진북(True North) 선택 시에만 위치 권한을 요청하며 위치 좌표를 서버로 전송하지 않음. 위치는 COARSE 수준만 사용하며, 편각 산출 직후 좌표는 저장하지 않고 폐기함(캐시는 메모리 한정).
+4. **DB 스키마 변경 시**: AppDatabase 또는 StringsDatabase 스키마 변경 시 반드시 데이터베이스 버전 번호를 상향하고 마이그레이션/시드 흐름을 점검함. StringsDatabase는 시드로 재생성되는 파생 데이터이므로 파괴적 마이그레이션을 허용하고, 측정 기록용 AppDatabase는 반드시 Migration을 제공함. 스키마 JSON(app/schemas/)은 Git에 포함함. 빌드 설정 변경 시 libs.versions.toml과 2-2 빌드 기준선 행을 동기화함.
+5. **개인정보 및 저장소 보호:** 카메라 원본 프레임은 저장하지 않고 메모리에서 처리하며, 사용자가 전면 미리보기에서 [저장]을 확정한 합성 이미지 및 측정 기록만 앱 전용 images/ 폴더와 Room DB에 보관함([재측정] 또는 미저장 시 폐기). 진북(True North) 선택 시에만 위치 권한을 요청하며 위치 좌표를 서버로 전송하지 않음. 위치는 COARSE 수준만 사용하며, 편각 산출 직후 좌표는 저장하지 않고 폐기함(캐시는 메모리 한정).
 6. **화면 방향·수명주기·리소스 관리:** 전 화면 가로(Landscape)/세로(Portrait) 모드를 모두 지원하며 화면 회전 시 ViewModel StateFlow 상태를 유지하고, ARCore setDisplayGeometry 및 나침반·수평계 좌표축을 재매핑함. ARCore 카메라 좌표계와 SensorManager 좌표계를 혼합 연산하지 않으며, 화면 이탈 및 onPause 시 카메라·ARCore·센서 리소스를 즉시 해제함.
 7. **광고·테스트 기기 제한·인앱 업데이트 검증:** BuildConfig.DEBUG 및 코드에 등록된 AdMob 테스트 기기 ID 환경에서는 테스트 광고만 노출되도록 제한하고, 릴리스 빌드에서는 실광고 노출 및 app/build.gradle.kts의 debug/release 광고 ID 구성을 검증함. Google Play In-App Update(FLEXIBLE)는 백그라운드 다운로드 후 재실행 안내가 정상 동작하는지 확인함.
-8. **AI 모델·라이선스·스토어 심사 정합성:** Detector, Segmenter, Depth 모델의 코드 및 가중치 라이선스와 마스코트 그래픽 자산·오픈소스 라이브러리의 상업 이용 및 고지 의무를 확인하고, minSdk 28·targetSdk 36·arm64-v8a 및 개인정보처리방침/데이터 보안(Data Safety) 선언과 실제 앱 기능의 일치를 점검함.   
+8. **AI 모델·라이선스·스토어 심사 정합성:** Detector, Segmenter, Depth 모델의 코드 및 가중치 라이선스와 마스코트 그래픽 자산·오픈소스 라이브러리의 상업 이용 및 고지 의무를 확인하고, minSdk 28·targetSdk 36·arm64-v8a 및 개인정보처리방침/데이터 보안(Data Safety) 선언과 실제 앱 기능의 일치를 점검함.
+9. **시안 이미지 참고 원칙:** UI-UX Design.md의 시안 이미지(.webp)는 화면 UI 구현 시 참고용이며 갱신하지 않음. 시안에 없거나 시안과 다른 항목은 본 문서 및 UI-UX Design.md의 본문 기준으로 구현함.
 
 ### 기능상 상충 발생 시
 
@@ -413,7 +422,7 @@ com.frankensosege.frankentools/
   **우선순위 원칙: Detector보다 ARCore Depth와 3D Geometry 엔진을 먼저 검증한다.**
 ### 7-4. 검증 및 인수 기준
 - **센서 검증:** 센서 부재 기기 크래시 방지, 방위각 0~359.9° 정상 표시, 화면 회전 시 방위각 유지, 자기장 간섭/정확도 저하 안내, 수평계 Roll/Pitch 부호·축 일치, onPause 시 센서 리스너 해제.
-- **측정 및 저장 검증:** ARCore·Depth 미지원 기기 대체/제한 동작, Raw Depth Confidence 필터링, intrinsics·해상도 차이 반영, 마스크 외부 Depth 제외, 품질 저하 조건 안내, 전면 미리보기 → 파일명(자동 제시·수정) 및 JPEG/PNG 선택 저장 → Room DB 기록 및 히스토리 사진 조회 정상 동작.
+- **측정 및 저장 검증:** ARCore·Depth 미지원 기기 대체/제한 동작, Raw Depth Confidence 필터링, intrinsics·해상도 차이 반영, 마스크 외부 Depth 제외, 품질 저하 조건 안내, 전면 미리보기 → 파일명(자동 제시·수정) 및 JPEG/PNG 선택 저장 → Room DB 기록 및 히스토리 사진 조회 정상 동작. 저장 경로(images/) 생성·기록 확인, 파일명 금지 문자 정제, 외부 저장소 사용 불가 시 내부 저장소 대체 동작.
 - **광고·업데이트·회전·성능 검증:** BuildConfig.DEBUG 및 테스트 기기 ID 환경에서 테스트 광고만 노출, 릴리스 실광고 및 FLEXIBLE 백그라운드 다운로드 후 재실행 안내 동작, 가로/세로 회전 시 상태 보존 및 오클릭 없음, 저사양/장시간 측정 시 메모리·발열·배터리 및 리소스 해제 확인.
 - **정확도 시험 방법:** 거리 구간별(예: 0.5m, 1m, 2m, 3m, 5m) 기준 물체와 캘리퍼스 등 기준 측정기로 실측치를 확보하고, 표면 재질·조명·물체 크기·기기 모델별 반복 측정의 평균 오차·절대 오차·표준편차를 기록하여 오차 분포로 평가한다.[cite: 7, 8, 10, 11]Android_AI_Object_Measurement_App_Design.md 보관/삭제 권고위 7장까지 DesignGuideLine.md에 통합되었으므로, 원본 설계서는 참고용 아카이브로 보관하거나 정리하셔도 핵심 측정·센서·ARCore·성능·검증 기준이 누락되지 않습니다.
 
@@ -426,7 +435,7 @@ com.frankensosege.frankentools/
 |---|---|---|---|
 | 대략적 위치(ACCESS_COARSE_LOCATION) | 선택적(진북 사용 시에만) | 기기 내 처리, 서버 미전송, 저장 안 함 | 편각 산출 직후 좌표 폐기 |
 | 카메라 영상 | 앱 사용 중 처리 | 원본 프레임 비저장, 서버 미전송 | ARCore(Google Play Services for AR)가 프레임을 처리하므로 ARCore 개인정보 고지 요건 이행 필요 |
-| 저장 이미지·측정 기록 | 사용자가 [저장] 확정한 분만 | 로컬 저장소·Room DB, 서버 미전송 | 앱 삭제 시 함께 삭제됨 |
+| 저장 이미지·측정 기록 | 사용자가 [저장] 확정한 분만 | 앱 전용 저장소(images/)·Room DB, 서버 미전송 / 비고: 앱 삭제 시 함께 삭제됨, 갤러리(MediaStore) 미노출 | 앱 삭제 시 함께 삭제됨 |
 | 광고 데이터 | AdMob SDK가 수집 | 광고 ID·기기 정보 등 SDK 수집 항목 별도 선언 | 지역별 동의(UMP) 필요 여부 검토 |
 | 인앱 업데이트 | 별도 수집 없음 | Play 배포본에서만 동작 | - |
 
@@ -451,5 +460,11 @@ com.frankensosege.frankentools/
 2. 의존성 추가·버전 변경·모델 교체 시 본 표를 즉시 갱신함.
 3. 상업 이용 및 고지 의무가 불명확한 구성요소는 릴리스 빌드에 포함하지 않음.
 4. 앱 내 오픈소스 라이선스 화면은 본 표와 동기화하며, 표 갱신 시 화면 데이터를 동시에 갱신함.
+
+## 첨부
+1. AppStrings
+| KO	| EN	| JA	| ZH |
+|---|---|---|---|
+|저장된 이미지는 앱 전용 폴더에 보관되며 갤러리에는 표시되지 않습니다./n앱을 삭제하면 함께 삭제됩니다.|Saved images are kept in the app's private folder and are not shown in the gallery./nThey are deleted when the app is uninstalled.|	保存した画像はアプリ専用フォルダに保存され、ギャラリーには表示されません。/nアプリを削除すると一緒に削除されます。|	已保存的图片存放在应用专用文件夹中，不会显示在相册中，/n 卸载应用后会一并删除。|
 
 ---

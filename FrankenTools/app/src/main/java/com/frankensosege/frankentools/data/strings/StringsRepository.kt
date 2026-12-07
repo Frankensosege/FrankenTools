@@ -1,0 +1,51 @@
+package com.frankensosege.frankentools.data.strings
+
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.map
+
+class StringsRepository(private val stringsDao: StringsDao) {
+
+    fun observeStrings(language: SupportedLanguage, fallback: AppStrings): Flow<AppStrings> =
+        stringsDao.observeByLanguage(language.code).map { rows ->
+            rows.associate { it.stringKey to it.text }.toAppStrings(fallback)
+        }
+
+    suspend fun seed() {
+        stringsDao.upsertAll(StringsSeed.entities())
+    }
+}
+
+private fun Map<String, String>.toAppStrings(fallback: AppStrings): AppStrings {
+    fun text(key: StringKey, default: String): String = this[key.name] ?: default
+
+    return AppStrings(
+        appTitle = text(StringKey.APP_TITLE, fallback.appTitle),
+        tabMeasure = text(StringKey.TAB_MEASURE, fallback.tabMeasure),
+        tabCompass = text(StringKey.TAB_COMPASS, fallback.tabCompass),
+        tabLevel = text(StringKey.TAB_LEVEL, fallback.tabLevel),
+        menuOpenDescription = text(StringKey.MENU_OPEN_DESCRIPTION, fallback.menuOpenDescription),
+        themeToggleToLightDescription = text(StringKey.THEME_TOGGLE_TO_LIGHT_DESCRIPTION, fallback.themeToggleToLightDescription),
+        themeToggleToDarkDescription = text(StringKey.THEME_TOGGLE_TO_DARK_DESCRIPTION, fallback.themeToggleToDarkDescription),
+        drawerTitle = text(StringKey.DRAWER_TITLE, fallback.drawerTitle),
+        languageLabel = text(StringKey.LANGUAGE_LABEL, fallback.languageLabel),
+        languageEnglish = text(StringKey.LANGUAGE_ENGLISH, fallback.languageEnglish),
+        languageKorean = text(StringKey.LANGUAGE_KOREAN, fallback.languageKorean),
+        languageJapanese = text(StringKey.LANGUAGE_JAPANESE, fallback.languageJapanese),
+        languageChinese = text(StringKey.LANGUAGE_CHINESE, fallback.languageChinese),
+        unitLabel = text(StringKey.UNIT_LABEL, fallback.unitLabel),
+        unitMetric = text(StringKey.UNIT_METRIC, fallback.unitMetric),
+        unitImperial = text(StringKey.UNIT_IMPERIAL, fallback.unitImperial),
+        overlayCompassToggle = text(StringKey.OVERLAY_COMPASS_TOGGLE, fallback.overlayCompassToggle),
+        overlayLevelToggle = text(StringKey.OVERLAY_LEVEL_TOGGLE, fallback.overlayLevelToggle),
+        cameraPermissionRationale = text(StringKey.CAMERA_PERMISSION_RATIONALE, fallback.cameraPermissionRationale),
+        grantPermissionButton = text(StringKey.GRANT_PERMISSION_BUTTON, fallback.grantPermissionButton),
+        arCoreUnsupported = text(StringKey.AR_CORE_UNSUPPORTED, fallback.arCoreUnsupported),
+        sensorUnavailableCompass = text(StringKey.SENSOR_UNAVAILABLE_COMPASS, fallback.sensorUnavailableCompass),
+        sensorUnavailableLevel = text(StringKey.SENSOR_UNAVAILABLE_LEVEL, fallback.sensorUnavailableLevel),
+        settingOpenSourceLicense = text(StringKey.SETTING_OPEN_SOURCE_LICENSE, fallback.settingOpenSourceLicense),
+        licenseScreenTitle = text(StringKey.LICENSE_SCREEN_TITLE, fallback.licenseScreenTitle),
+        licenseTypeLabel = text(StringKey.LICENSE_TYPE_LABEL, fallback.licenseTypeLabel),
+        licenseBackDescription = text(StringKey.LICENSE_BACK_DESCRIPTION, fallback.licenseBackDescription),
+        saveLocationNotice = text(StringKey.SAVE_LOCATION_NOTICE, fallback.saveLocationNotice),
+    )
+}
