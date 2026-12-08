@@ -1,0 +1,171 @@
+package com.frankensosege.frankentools.ui.home
+
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.ViewModelProvider
+import androidx.lifecycle.viewModelScope
+import androidx.lifecycle.viewmodel.initializer
+import androidx.lifecycle.viewmodel.viewModelFactory
+import com.frankensosege.frankentools.FrankenToolsApp
+import com.frankensosege.frankentools.data.model.SelectedUnit
+import com.frankensosege.frankentools.data.model.ThemeMode
+import com.frankensosege.frankentools.data.preferences.AppSettings
+import com.frankensosege.frankentools.data.preferences.SettingsPreferences
+import com.frankensosege.frankentools.data.strings.AppStrings
+import com.frankensosege.frankentools.data.strings.StringsRepository
+import com.frankensosege.frankentools.data.strings.SupportedLanguage
+import java.time.LocalTime
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.launch
+import com.frankensosege.frankentools.measurement.ArCoreManager
+import com.frankensosege.frankentools.measurement.ArCoreSupport
+import com.frankensosege.frankentools.sensor.SensorAvailability
+import com.frankensosege.frankentools.sensor.SensorRepository
+import kotlinx.coroutines.Dispatchers
+
+class MainHomeViewModel(
+    private val settingsPreferences: SettingsPreferences,
+    stringsRepository: StringsRepository,
+    private val sensorRepository: SensorRepository,
+    private val arCoreManager: ArCoreManager,
+    private val currentHour: () -> Int = { LocalTime.now().hour },
+) : ViewModel() {
+
+    private val selectedTab = MutableStateFlow(MainTab.MEASURE)
+    private val cameraPermissionGranted = MutableStateFlow(false)
+    private val arCoreSupport = MutableStateFlow(ArCoreSupport.UNKNOWN)
+    private val sensorAvailability = MutableStateFlow(SensorAvailability.Assumed)
+
+    @OptIn(ExperimentalCoroutinesApi::class)
+    private val settingsWithStrings: Flow<Pair<AppSettings, AppStrings>> =
+        settingsPreferences.settings.flatMapLatest { settings ->
+            stringsRepository.observeStrings(settings.language, defaultStrings)
+                .map { strings -> settings to strings }
+        }
+
+    val uiState: StateFlow<MainHomeUiState> =
+        combine(
+            settingsWithStrings,
+            selectedTab,
+            cameraPermissionGranted,
+            arCoreSupport,
+            sensorAvailability,
+        ) { (settings, strings), tab, camera, arCore, sensors ->
+            MainHomeUiState(
+                strings = strings,
+                isLoading = false,
+                selectedTab = tab,
+                themeMode = settings.themeMode ?: ThemeMode.fromHour(currentHour()),
+                language = settings.language,
+                unit = settings.unit,
+                showCompassOverlay = settings.showCompassOverlay,
+                showLevelOverlay = settings.showLevelOverlay,
+                setupDone = settings.setupDone,
+                cameraPermissionGranted = camera,
+                arCoreSupport = arCore,
+                sensorAvailability = sensors,
+            )
+        }.stateIn(
+            scope = viewModelScope,
+            started = SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS),
+            initialValue = MainHomeUiState(strings = defaultStrings),
+        )
+
+    init {
+        viewModelScope.launch(Dispatchers.Default) {
+            sensorAvailability.value = sensorRepository.checkAvailability()
+            arCoreSupport.value = arCoreManager.checkSupport()
+        }
+    }
+
+    fun onCameraPermissionResult(granted: Boolean) {
+        cameraPermissionGranted.value = granted
+    }
+
+    fun onMeasureClick() {
+        selectedTab.value = MainTab.MEASURE
+    }
+
+    fun onCompassClick() {
+        selectedTab.value = MainTab.COMPASS
+    }
+
+    fun onLevelClick() {
+        selectedTab.value = MainTab.LEVEL
+    }
+
+    fun onThemeToggleClick() {
+        val next = if (uiState.value.isDarkTheme) ThemeMode.LIGHT else ThemeMode.DARK
+        viewModelScope.launch { settingsPreferences.setThemeMode(next) }
+    }
+
+    fun onLanguageChange(language: SupportedLanguage) {
+        viewModelScope.launch { settingsPreferences.setLanguage(language) }
+    }
+
+    fun onUnitChange(unit: SelectedUnit) {
+        viewModelScope.launch { settingsPreferences.setUnit(unit) }
+    }
+
+    fun onCompassOverlayChange(show: Boolean) {
+        viewModelScope.launch { settingsPreferences.setShowCompassOverlay(show) }
+    }
+
+    fun onLevelOverlayChange(show: Boolean) {
+        viewModelScope.launch { settingsPreferences.setShowLevelOverlay(show) }
+    }
+
+    companion object {
+        private const val STOP_TIMEOUT_MILLIS = 5_000L
+
+        val Factory: ViewModelProvider.Factory = viewModelFactory {
+            initializer {
+                val app = this[ViewModelProvider.AndroidViewModelFactory.APPLICATION_KEY] as FrankenToolsApp
+                MainHomeViewModel(
+                    settingsPreferences = app.settingsPreferences,
+                    stringsRepository = app.stringsRepository,
+                    sensorRepository = SensorRepository(app),
+                    arCoreManager = ArCoreManager(app),
+                )
+            }
+        }
+
+        val defaultStrings = AppStrings(
+            appTitle = "프랑켄툴즈",
+            tabMeasure = "측정",
+            tabCompass = "나침반",
+            tabLevel = "수평",
+            menuOpenDescription = "메뉴 열기",
+            themeToggleToLightDescription = "라이트 테마로 전환",
+            themeToggleToDarkDescription = "다크 테마로 전환",
+            drawerTitle = "설정",
+            languageLabel = "언어",
+            languageEnglish = "English",
+            languageKorean = "한국어",
+            languageJapanese = "日本語",
+            languageChinese = "中文",
+            unitLabel = "단위",
+            unitMetric = "미터법",
+            unitImperial = "야드법",
+            overlayCompassToggle = "상단 방위 표시",
+            overlayLevelToggle = "좌우 수평 표시",
+            cameraPermissionRationale = "측정 기능을 사용하려면 카메라 권한이 필요합니다.",
+            grantPermissionButton = "권한 허용",
+            arCoreUnsupported = "이 기기는 ARCore를 지원하지 않아 측정 기능을 사용할 수 없습니다. 나침반과 수평계는 사용할 수 있습니다.",
+            sensorUnavailableCompass = "이 기기에서는 나침반에 필요한 센서를 사용할 수 없습니다.",
+            sensorUnavailableLevel = "이 기기에서는 수평계에 필요한 센서를 사용할 수 없습니다.",
+            settingOpenSourceLicense = "오픈소스 라이선스",
+            licenseScreenTitle = "오픈소스 라이선스",
+            licenseTypeLabel = "라이선스",
+            licenseBackDescription = "뒤로 가기",
+            saveLocationNotice = "저장된 이미지는 앱 전용 폴더에 보관되며 갤러리에는 표시되지 않습니다. 앱을 삭제하면 함께 삭제됩니다.",
+        )
+    }
+}

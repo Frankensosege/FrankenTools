@@ -78,4 +78,5 @@ dependencies {
 
     lintChecks(libs.slack.compose.lint)
     testImplementation(libs.junit)
+    implementation(libs.androidx.fragment)
 }

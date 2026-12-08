@@ -139,6 +139,7 @@ ARCore가 모든 Android 기기에서 동작하는 것은 아니므로 OS 버전
 - **테마 전환 아이콘(MainHomeScreen 공통):** 화면 우상단에 라이트/다크 테마 전환 아이콘을 배치하며 측정·나침반·수평 뷰에서 공통 표시함. 아이콘은 현재 적용 테마를 표시하고 터치 시 토글하며, 선택값은 DataStore(theme_mode)에 저장함. 저장값이 없으면 시각 기준(06:00~18:00 라이트, 18:00~06:00 다크)으로 초기 테마를 결정하고 시스템 라이트/다크 설정과는 연동하지 않음. 아이콘에는 AppStrings 기반 contentDescription을 제공함(6-6-1).
 - **HUD 오버레이 배치 및 좌표계 분리:** 화면 상단에 십자(+) 형태 방위 표시, 좌/우에 수평 정도(Roll/Pitch) 인디케이터를 배치함. ARCore 카메라 좌표계와 SensorManager 좌표계를 직접 혼합 연산하지 않고 분리하며, 캡처 시점의 센서 스냅샷 값을 오버레이 및 저장 데이터에 반영함.
 - **가로/세로 대응:** 세로 모드에서는 상/중/하 수직 구성, 가로 모드에서는 프리뷰/HUD 영역과 치수·컨트롤 패널의 좌/우 분할 구성을 적용하고, ARCore setDisplayGeometry 및 카메라 종횡비를 회전에 맞춰 갱신함.
+- 카메라 권한 영구 거부 시 앱 설정 화면 이동, onResume 시 권한 상태 재확인 문장
 
 ### 3-3. 나침반 (MainHomeScreen — 나침반 뷰)
 - **하단 전환 바 연동:** MainHomeScreen 하단의 나침반 버튼 선택 시 메인 콘텐츠 영역을 나침반 뷰로 전환함.
@@ -290,7 +291,7 @@ com.frankensosege.frankentools/
     ├── AdBanner.kt                       # 하단 배너 Compose 래퍼(오클릭 방지 여백·가로/세로 대응)
     ├── InAppUpdateManager.kt             # Google Play In-App Update(FLEXIBLE 백그라운드 다운로드·재실행 안내)
     ├── FileNameGenerator.kt              # 기본 파일명 자동 생성 및 사용자 입력 파일명 정제(경로 구분자·금지 문자 제거)
-    └── PermissionCoordinator.kt          # 카메라·위치(진북) 런타임 권한 요청 조율
+    └── PermissionCoordinator.kt          # 카메라·위치(진북) 권한 상태 확인(요청 런처는 Activity에서 관리)
 ```
 ---
 
@@ -408,7 +409,7 @@ com.frankensosege.frankentools/
   2. 주의: PCA가 가구 앞·뒤나 상자 가로·세로 등 의미론적 축을 항상 보장하지 않으므로 형태별 보정 전략을 분리하고, 가려진 뒷면·보이지 않는 깊이의 단일 시점 복원 한계를 안내한다.
 - **측정 거리 및 품질 기준:** ARCore Depth는 약 0.5~5m 구간에서 가장 안정적인 결과를 기대할 수 있으며, 모든 거리에서 ±1~2cm를 보장하지 않는다. 반사·투명·검은색·무늬 없는 표면, 강한 햇빛, 빠른 움직임, 작은 물체, 심한 가림은 품질 저하(주의 / 측정 불가) 조건으로 표시한다.
 ### 7-2. ARCore 런타임 검사 및 모드 정책
-- 앱 실행 시 ARCore를 무조건 초기화하지 않으며, ArCoreApk.checkAvailabilityAsync() → 측정 진입 시 ArCoreApk.requestInstall() → Session 생성 → Depth API 및 Raw Depth/Confidence 가용성 확인 순서로 검사한다.
+- 앱 실행 시 ARCore를 무조건 초기화하지 않으며, ArCoreApk.checkAvailabilityAsync() → ArCoreApk.checkAvailability()(일시 상태 시 폴링) → 측정 진입 시 ArCoreApk.requestInstall() → Session 생성 → Depth API 및 Raw Depth/Confidence 가용성 확인 순서로 검사한다.
 - 모드 분류: ARCore Depth Mode(정식 거리·치수 측정), ARCore No-Depth Mode(일반 AR 추적만 가능, 정밀 3D 측정 제한/비활성화), Sensor Tools Mode(ARCore 미지원 시 나침반·수평계 사용), Experimental Depth Mode(별도 RGB 모델/보정 실험 표시, 정밀 측정 보장 금지).Camera2와 ARCore가 동시에 카메라를 점유하지 않도록 설계하며, ARCore 사용 중에는 ARCore Session의 카메라 프레임과 Pose를 우선 사용하고 ARCore 미지원 경로에서만 별도 카메라 파이프라인을 사용한다.
 ### 7-3. 성능, 배터리 및 단계별 개발 우선순위
 - 성능·배터리 기준: 카메라 프리뷰는 30fps 목표(기기 성능에 따라 조정), Object Detection은 5~10fps 또는 요청 시, Segmentation은 대상 선택 시점 중심, Point Cloud/Geometry는 선택된 Mask 영역만 계산한다. AI 모델은 단일 백그라운드 Executor 또는 명확한 스케줄러로 순차 실행하고, 최신 프레임 우선 처리, GPU Delegate 호환성·발열·전력 비교 후 CPU fallback 유지, 저사양 모드 해상도/빈도/밀도 하향, 화면 이탈/onPause 시 카메라·ARCore·센서 리소스 해제를 적용한다.

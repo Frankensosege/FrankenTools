@@ -43,9 +43,12 @@ private val FrankenLightColorScheme = lightColorScheme(
 )
 
 @Composable
-fun FrankenToolsTheme(content: @Composable () -> Unit) {
+fun FrankenToolsTheme(
+    darkTheme: Boolean,
+    content: @Composable () -> Unit,
+) {
     MaterialTheme(
-        colorScheme = FrankenDarkColorScheme,
+        colorScheme = if (darkTheme) FrankenDarkColorScheme else FrankenLightColorScheme,
         typography = Typography,
         content = content,
     )

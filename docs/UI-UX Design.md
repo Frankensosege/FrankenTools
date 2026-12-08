@@ -36,6 +36,7 @@
 본 장의 시안 이미지는 화면 UI 구현 시 참고용이며 갱신하지 않음. 시안에 없거나 시안과 다른 항목은 DesignGuideLine.md 및 본 문서의 본문 기준으로 구현함.
 ### 2-1. 메인 화면 프레임(MainHomeScreen)
 - 상단에 햄버거 메뉴 아이콘과 프랑켄툴즈 마스코트 아이콘을 배치하고, 중앙 콘텐츠 영역은 각 뷰가 들어갈 빈 공간으로 비워 두었으며, 하단에는 측정 / 나침반 / 수평 버튼을 배치
+- 메인 프레임 상단: 햄버거, 마스코트, 앱 제목, 테마 아이콘 구성 명기(구현 반영)
 ![MainHomeScreen(MainHomeScreen.png)](./images/MainHomeScreen_half.webp) 
 
 ### 2-2. 오브젝트 측정 뷰 (MainHomeScreen — 측정 탭)
