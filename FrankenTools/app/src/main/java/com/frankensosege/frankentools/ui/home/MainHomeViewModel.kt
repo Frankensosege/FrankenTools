@@ -166,6 +166,21 @@ class MainHomeViewModel(
             licenseTypeLabel = "라이선스",
             licenseBackDescription = "뒤로 가기",
             saveLocationNotice = "저장된 이미지는 앱 전용 폴더에 보관되며 갤러리에는 표시되지 않습니다. 앱을 삭제하면 함께 삭제됩니다.",
+            drawerAllSettings = "전체 설정",
+            trueNorthLabel = "진북 사용",
+            trueNorthEnabled = "사용",
+            trueNorthDisabled = "사용 안 함",
+            calibrationButton = "나침반 보정",
+            calibrationDialogTitle = "나침반 보정",
+            calibrationDialogMessage = "기기를 들고 가로로 누운 8자(∞) 모양으로 천천히 여러 번 움직여 주세요. 철제 구조물, 자석, 스피커 등 자기장 간섭이 있는 곳에서는 멀리 떨어진 뒤 보정해 주세요.",
+            calibrationDialogConfirm = "확인",
+            levelToleranceLabel = "수평 허용 오차",
+            qualityGuideTitle = "측정 품질 안내",
+            qualityGoodDescription = "양호: 유효 깊이 정보가 충분하여 측정값을 신뢰할 수 있습니다.",
+            qualityCautionDescription = "주의: 깊이 정보가 일부 부족하여 측정값에 오차가 클 수 있습니다.",
+            qualityUnavailableDescription = "측정 불가: 유효한 깊이 정보가 부족하여 측정할 수 없습니다.",
+            qualityLimitsNote = "반사·투명 표면, 검은색이거나 무늬 없는 표면, 강한 햇빛, 작은 물체, 가림, 원거리(약 0.5~5m 범위 밖)에서는 정확도가 떨어질 수 있습니다. 측정값은 참고용이며 모든 환경에서 ±1~2cm 정확도를 보장하지 않습니다.",
+            saveAndStartButton = "저장하고 시작",
         )
     }
 }

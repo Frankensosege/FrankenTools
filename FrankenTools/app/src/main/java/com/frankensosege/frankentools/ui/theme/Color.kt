@@ -28,7 +28,3 @@ val LightOnSurfaceMuted = Color(0xFF4A6366)
 val OnDark = Color(0xFFE6F2F0)
 val OnDarkMuted = Color(0xFF9DB4B3)
 val SignalRed = Color(0xFFFF6B6B)
-
-val ColorScheme.qualityGood: Color get() = primary
-val ColorScheme.qualityCaution: Color get() = secondary
-val ColorScheme.qualityUnavailable: Color get() = error

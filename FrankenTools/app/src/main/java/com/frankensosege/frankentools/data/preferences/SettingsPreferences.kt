@@ -8,6 +8,7 @@ import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.emptyPreferences
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
+import com.frankensosege.frankentools.data.model.LevelTolerance
 import com.frankensosege.frankentools.data.model.SelectedUnit
 import com.frankensosege.frankentools.data.model.ThemeMode
 import com.frankensosege.frankentools.data.strings.SupportedLanguage
@@ -26,6 +27,8 @@ data class AppSettings(
     val unit: SelectedUnit,
     val showCompassOverlay: Boolean,
     val showLevelOverlay: Boolean,
+    val trueNorthEnabled: Boolean,
+    val levelTolerance: LevelTolerance,
 )
 
 class SettingsPreferences(context: Context) {
@@ -62,6 +65,14 @@ class SettingsPreferences(context: Context) {
     suspend fun setShowLevelOverlay(show: Boolean) {
         dataStore.edit { it[Keys.SHOW_LEVEL_OVERLAY] = show }
     }
+
+    suspend fun setTrueNorthEnabled(enabled: Boolean) {
+        dataStore.edit { it[Keys.TRUE_NORTH_ENABLED] = enabled }
+    }
+
+    suspend fun setLevelTolerance(tolerance: LevelTolerance) {
+        dataStore.edit { it[Keys.LEVEL_TOLERANCE] = tolerance.name }
+    }
 }
 
 private object Keys {
@@ -71,6 +82,8 @@ private object Keys {
     val UNIT = stringPreferencesKey("unit")
     val SHOW_COMPASS_OVERLAY = booleanPreferencesKey("show_compass_overlay")
     val SHOW_LEVEL_OVERLAY = booleanPreferencesKey("show_level_overlay")
+    val TRUE_NORTH_ENABLED = booleanPreferencesKey("true_north_enabled")
+    val LEVEL_TOLERANCE = stringPreferencesKey("level_tolerance")
 }
 
 private fun Preferences.toAppSettings(): AppSettings = AppSettings(
@@ -80,4 +93,6 @@ private fun Preferences.toAppSettings(): AppSettings = AppSettings(
     unit = SelectedUnit.fromName(this[Keys.UNIT]),
     showCompassOverlay = this[Keys.SHOW_COMPASS_OVERLAY] ?: true,
     showLevelOverlay = this[Keys.SHOW_LEVEL_OVERLAY] ?: true,
+    trueNorthEnabled = this[Keys.TRUE_NORTH_ENABLED] ?: false,
+    levelTolerance = LevelTolerance.fromName(this[Keys.LEVEL_TOLERANCE]),
 )

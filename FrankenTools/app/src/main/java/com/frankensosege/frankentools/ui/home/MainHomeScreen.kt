@@ -1,5 +1,7 @@
 package com.frankensosege.frankentools.ui.home
 
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -13,18 +15,21 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Adjust
 import androidx.compose.material.icons.filled.Explore
 import androidx.compose.material.icons.filled.Menu
+import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Straighten
+import androidx.compose.material3.Button
 import androidx.compose.material3.DrawerValue
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -32,7 +37,6 @@ import androidx.compose.material3.ModalDrawerSheet
 import androidx.compose.material3.ModalNavigationDrawer
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
-import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
@@ -42,22 +46,20 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import com.frankensosege.frankentools.R
 import com.frankensosege.frankentools.data.model.SelectedUnit
+import com.frankensosege.frankentools.data.model.ThemeMode
 import com.frankensosege.frankentools.data.strings.AppStrings
 import com.frankensosege.frankentools.data.strings.SupportedLanguage
+import com.frankensosege.frankentools.measurement.ArCoreSupport
+import com.frankensosege.frankentools.ui.components.SelectableRow
 import com.frankensosege.frankentools.ui.theme.FrankenToolsTheme
 import kotlinx.coroutines.launch
-
-import androidx.compose.foundation.Image
-import androidx.compose.foundation.layout.size
-import androidx.compose.material3.Button
-import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.text.style.TextAlign
-import com.frankensosege.frankentools.R
-import com.frankensosege.frankentools.measurement.ArCoreSupport
 
 @Composable
 fun MainHomeScreen(
@@ -71,6 +73,7 @@ fun MainHomeScreen(
     onCompassOverlayChange: (Boolean) -> Unit,
     onLevelOverlayChange: (Boolean) -> Unit,
     onGrantCameraClick: () -> Unit,
+    onSettingClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val drawerState = rememberDrawerState(initialValue = DrawerValue.Closed)
@@ -84,6 +87,12 @@ fun MainHomeScreen(
                 onUnitChange = onUnitChange,
                 onCompassOverlayChange = onCompassOverlayChange,
                 onLevelOverlayChange = onLevelOverlayChange,
+                onSettingClick = {
+                    scope.launch {
+                        drawerState.snapTo(DrawerValue.Closed)
+                        onSettingClick()
+                    }
+                },
             )
         },
         modifier = modifier,
@@ -286,6 +295,7 @@ private fun MainDrawerContent(
     onUnitChange: (SelectedUnit) -> Unit,
     onCompassOverlayChange: (Boolean) -> Unit,
     onLevelOverlayChange: (Boolean) -> Unit,
+    onSettingClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val strings = uiState.strings
@@ -342,6 +352,9 @@ private fun MainDrawerContent(
                 checked = uiState.showLevelOverlay,
                 onCheckedChange = onLevelOverlayChange,
             )
+
+            HorizontalDivider(modifier = Modifier.padding(vertical = 8.dp))
+            DrawerNavRow(label = strings.drawerAllSettings, onClick = onSettingClick)
         }
     }
 }
@@ -360,9 +373,8 @@ private fun DrawerSectionLabel(
 }
 
 @Composable
-private fun SelectableRow(
+private fun DrawerNavRow(
     label: String,
-    selected: Boolean,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -370,11 +382,11 @@ private fun SelectableRow(
         modifier = modifier
             .fillMaxWidth()
             .heightIn(min = 48.dp)
-            .selectable(selected = selected, onClick = onClick, role = Role.RadioButton),
+            .clickable(role = Role.Button, onClick = onClick),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        RadioButton(selected = selected, onClick = null)
-        Spacer(modifier = Modifier.width(8.dp))
+        Icon(imageVector = Icons.Filled.Settings, contentDescription = null)
+        Spacer(modifier = Modifier.width(12.dp))
         Text(text = label, style = MaterialTheme.typography.bodyLarge)
     }
 }
@@ -421,8 +433,9 @@ private fun MainHomeScreenPortraitPreview() {
             onLanguageChange = {},
             onUnitChange = {},
             onCompassOverlayChange = {},
-            onGrantCameraClick = {},
             onLevelOverlayChange = {},
+            onGrantCameraClick = {},
+            onSettingClick = {},
         )
     }
 }
@@ -432,7 +445,7 @@ private fun MainHomeScreenPortraitPreview() {
 private fun MainHomeScreenLandscapePreview() {
     FrankenToolsTheme(darkTheme = false) {
         MainHomeScreen(
-            uiState = previewUiState().copy(themeMode = com.frankensosege.frankentools.data.model.ThemeMode.LIGHT),
+            uiState = previewUiState().copy(themeMode = ThemeMode.LIGHT),
             onMeasureClick = {},
             onCompassClick = {},
             onLevelClick = {},
@@ -440,8 +453,9 @@ private fun MainHomeScreenLandscapePreview() {
             onLanguageChange = {},
             onUnitChange = {},
             onCompassOverlayChange = {},
-            onGrantCameraClick = {},
             onLevelOverlayChange = {},
+            onGrantCameraClick = {},
+            onSettingClick = {},
         )
     }
 }

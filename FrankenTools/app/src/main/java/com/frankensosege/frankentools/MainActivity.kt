@@ -1,5 +1,6 @@
 package com.frankensosege.frankentools
 
+import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.graphics.Color
 import android.net.Uri
@@ -17,10 +18,12 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.frankensosege.frankentools.ui.home.MainHomeScreen
 import com.frankensosege.frankentools.ui.home.MainHomeViewModel
+import com.frankensosege.frankentools.ui.navigation.FrankenToolsNavHost
+import com.frankensosege.frankentools.ui.navigation.FrankenToolsRoutes
 import com.frankensosege.frankentools.ui.theme.FrankenToolsTheme
 import com.frankensosege.frankentools.utils.PermissionCoordinator
 
@@ -58,8 +61,12 @@ class MainActivity : ComponentActivity() {
                             .background(MaterialTheme.colorScheme.background),
                     )
                 } else {
-                    MainHomeScreen(
-                        uiState = uiState,
+                    val startDestination = remember {
+                        if (uiState.setupDone) FrankenToolsRoutes.HOME else FrankenToolsRoutes.SETTING
+                    }
+                    FrankenToolsNavHost(
+                        homeUiState = uiState,
+                        startDestination = startDestination,
                         onMeasureClick = viewModel::onMeasureClick,
                         onCompassClick = viewModel::onCompassClick,
                         onLevelClick = viewModel::onLevelClick,
@@ -97,7 +104,11 @@ class MainActivity : ComponentActivity() {
         val intent = Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS).apply {
             data = Uri.fromParts("package", packageName, null)
         }
-        startActivity(intent)
+        try {
+            startActivity(intent)
+        } catch (_: ActivityNotFoundException) {
+            startActivity(Intent(Settings.ACTION_SETTINGS))
+        }
     }
 
     private companion object {

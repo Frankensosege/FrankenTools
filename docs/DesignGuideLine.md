@@ -106,6 +106,7 @@ ARCore가 모든 Android 기기에서 동작하는 것은 아니므로 OS 버전
     ├─ [setup_done == false] ──→ SettingScreen (언어/단위/진북/수평 오차/품질 안내 설정)
     │                                   │
     │                                   └─ [저장하고 시작] ──→ MainHomeScreen
+    │                                                              └─ [드로어: 전체 설정] ──→ SettingScreen (설정 변경, 뒤로 가기로 MainHomeScreen 복귀)
     │
     └─ [setup_done == true] ─────────────────────────────────→ MainHomeScreen
                                                                    │
@@ -134,12 +135,12 @@ ARCore가 모든 Android 기기에서 동작하는 것은 아니므로 OS 버전
   1. 카메라 프리뷰, 선택적 자동 감지 박스, 터치 기반 Interactive Segmentation Mask를 표시한다.
   2. 거리(대표 거리 기본값, 표면 거리, 중심 거리 정의 지원) 및 가로·세로·깊이 치수, 측정 품질(양호 / 주의 / 측정 불가)을 표시한다.
   3. 측정 실행 액션 터치 시 측정을 확정하고, AdMob 전면 광고 노출 후 MainHomeScreen 내에서 전면 미리보기 화면으로 전환한다.
-  4. MainHomeScreen 화면 우상단 
-- **상단 메뉴 및 내비게이션 드로어:** 화면 상단에 햄버거 메뉴(가로줄 3개)를 배치하고 터치 또는 측면 스와이프 시 내비게이션 드로어를 열어 언어, 단위, 측정 화면 내 방위/수평 표시 여부를 다시 선택할 수 있도록 함.
+  4. MainHomeScreen 화면 우상단 테마변경(다크/라이트) 아이콘 배치.
+- **상단 메뉴 및 내비게이션 드로어:** 화면 상단에 햄버거 메뉴(가로줄 3개)를 배치하고 터치 또는 측면 스와이프 시 내비게이션 드로어를 열어 언어, 단위, 측정 화면 내 방위/수평 표시 여부를 다시 선택할 수 있도록 함. "전체 설정" 선택시 설정 화면(SettingScreen) 진입
 - **테마 전환 아이콘(MainHomeScreen 공통):** 화면 우상단에 라이트/다크 테마 전환 아이콘을 배치하며 측정·나침반·수평 뷰에서 공통 표시함. 아이콘은 현재 적용 테마를 표시하고 터치 시 토글하며, 선택값은 DataStore(theme_mode)에 저장함. 저장값이 없으면 시각 기준(06:00~18:00 라이트, 18:00~06:00 다크)으로 초기 테마를 결정하고 시스템 라이트/다크 설정과는 연동하지 않음. 아이콘에는 AppStrings 기반 contentDescription을 제공함(6-6-1).
 - **HUD 오버레이 배치 및 좌표계 분리:** 화면 상단에 십자(+) 형태 방위 표시, 좌/우에 수평 정도(Roll/Pitch) 인디케이터를 배치함. ARCore 카메라 좌표계와 SensorManager 좌표계를 직접 혼합 연산하지 않고 분리하며, 캡처 시점의 센서 스냅샷 값을 오버레이 및 저장 데이터에 반영함.
 - **가로/세로 대응:** 세로 모드에서는 상/중/하 수직 구성, 가로 모드에서는 프리뷰/HUD 영역과 치수·컨트롤 패널의 좌/우 분할 구성을 적용하고, ARCore setDisplayGeometry 및 카메라 종횡비를 회전에 맞춰 갱신함.
-- 카메라 권한 영구 거부 시 앱 설정 화면 이동, onResume 시 권한 상태 재확인 문장
+- 카메라 권한 영구 거부 시 기기 설정 앱의 앱 정보 화면(ACTION_APPLICATION_DETAILS_SETTINGS)으로 이동하고, onResume 시 권한 상태를 재확인함.
 
 ### 3-3. 나침반 (MainHomeScreen — 나침반 뷰)
 - **하단 전환 바 연동:** MainHomeScreen 하단의 나침반 버튼 선택 시 메인 콘텐츠 영역을 나침반 뷰로 전환함.
@@ -173,6 +174,7 @@ ARCore가 모든 Android 기기에서 동작하는 것은 아니므로 OS 버전
 - **수평 허용 오차, 측정 품질 안내:**
   1. 수평계 기준 허용 오차(예: ±0.5°, ±1.0°, ±2.0°)를 설정함.
   2. 측정 품질(양호 / 주의 / 측정 불가) 판정 기준 및 반사·투명·저텍스처·가림·원거리 등 한계 조건에 대한 측정 품질 안내를 제공함.
+- **진입 경로 및 버튼:** 최초 실행(setup_done == false) 시 첫 화면으로 표시되며 하단 [저장하고 시작] 버튼으로 setup_done을 저장하고 MainHomeScreen으로 이동함(상단 뒤로 가기 버튼 미표시). 이후에는 MainHomeScreen 드로어의 "전체 설정" 항목으로 진입하며 상단 뒤로 가기 버튼으로 복귀함. 각 설정값은 변경 즉시 DataStore에 저장함.
 - **초기 설정 상태 관리:** 설정 완료 여부는 Preferences DataStore의 setup_done Boolean 키로 관리하며, SharedPreferences는 사용하지 않음. 앱 시작 시 setup_done 조회는 비동기이므로 조회 완료 전에는 로딩 상태(스플래시)를 유지한 뒤 시작 화면(SettingScreen/MainHomeScreen)을 결정함. theme_mode도 Preferences DataStore에서 비동기 조회하므로 setup_done과 함께 조회 완료 전까지 로딩 상태(스플래시)를 유지하여 잘못된 테마가 잠깐 표시되는 현상을 방지함.
 - **오픈소스 라이선스:** 설정 화면 하위 메뉴 항목 터치 시 오픈소스 라이선스 고지 화면으로 이동함. 구성요소명·버전·라이선스 유형·고지문을 목록으로 표시하고 항목 터치 시 고지문을 펼침. 메뉴명·화면 제목 등 UI 텍스트는 AppStrings를 사용하며, 라이선스 원문은 번역 대상에서 제외함. 목록 데이터는 8-2 표와 동기화하여 수동 관리함.
 
@@ -217,7 +219,9 @@ com.frankensosege.frankentools/
 │   │   ├── OpenSourceLicense.kt          # 라이선스 항목 데이터 클래스 및 정적 목록
 │   │   ├── MeasurementRecordEntity.kt    # 측정값·방위·수평·품질·파일경로/포맷 엔티티
 │   │   ├── ExportFormat.kt               # JPEG / PNG 포맷 Enum
-│   │   └── SelectedUnit.kt               # 미터법 / 야드법 단위 Enum
+│   │   ├── SelectedUnit.kt               # 미터법 / 야드법 단위 Enum
+│   │   ├── ThemeMode.kt                  # 라이트/다크, 시각 기준 초기값 판정
+│   │   └── LevelTolerance.kt             # 수평 허용 오차 ±0.5°/±1.0°/±2.0°
 │   ├── preferences/
 │   │   └── SettingsPreferences.kt        # Preferences DataStore 기반 설정 저장소(setup_done, theme_mode, 단위, 진북, 수평 허용 오차, 품질 안내)
 │   ├── repository/
@@ -254,6 +258,10 @@ com.frankensosege.frankentools/
 │
 ├── ui/
 │   ├── components/                       # 공통 Compose 컴포넌트(상단 방위, 좌우 수평, 드로어, 테마 전환 버튼, 8자 보정 다이얼로그 등)
+│   │   ├── SelectableRow.kt              # 라디오 선택 행
+│   │   ├── SettingSectionCard.kt         # 설정 카드
+│   │   ├── SubScreenTopBar.kt            # 하위 화면 상단 바
+│   │   └── CalibrationDialog.kt          # 보정 다이얼로그
 │   ├── home/
 │   │   ├── MainHomeScreen.kt             # 메인 허브 화면(하단 측정/나침반/수평 전환 및 전면 미리보기 전환)
 │   │   ├── MainHomeViewModel.kt          # 메인·탭 전환·전면 미리보기·저장/재측정·히스토리·테마 토글 상태 관리
@@ -279,7 +287,7 @@ com.frankensosege.frankentools/
 │   │   ├── SettingViewModel.kt           # 설정 UDF 상태 관리
 │   │   └── SettingUiState.kt             # 설정 UI 상태 모델
 │   ├── navigation/
-│   │   └── FrankenToolsNavHost.kt        # 화면 간 내비게이션 경로 및 상태 전달
+│   │   └── FrankenToolsNavHost.kt        # 화면 간 내비게이션 경로(FrankenToolsRoutes) 및 상태 전달, setup_done 기준 시작 화면 분기
 │   └── theme/
 │       ├── Color.kt                      # 디자인 시스템 컬러 정의
 │       ├── Theme.kt                      # Compose 테마 래퍼(라이트/다크, 다이내믹 컬러 미사용)
@@ -409,7 +417,7 @@ com.frankensosege.frankentools/
   2. 주의: PCA가 가구 앞·뒤나 상자 가로·세로 등 의미론적 축을 항상 보장하지 않으므로 형태별 보정 전략을 분리하고, 가려진 뒷면·보이지 않는 깊이의 단일 시점 복원 한계를 안내한다.
 - **측정 거리 및 품질 기준:** ARCore Depth는 약 0.5~5m 구간에서 가장 안정적인 결과를 기대할 수 있으며, 모든 거리에서 ±1~2cm를 보장하지 않는다. 반사·투명·검은색·무늬 없는 표면, 강한 햇빛, 빠른 움직임, 작은 물체, 심한 가림은 품질 저하(주의 / 측정 불가) 조건으로 표시한다.
 ### 7-2. ARCore 런타임 검사 및 모드 정책
-- 앱 실행 시 ARCore를 무조건 초기화하지 않으며, ArCoreApk.checkAvailabilityAsync() → ArCoreApk.checkAvailability()(일시 상태 시 폴링) → 측정 진입 시 ArCoreApk.requestInstall() → Session 생성 → Depth API 및 Raw Depth/Confidence 가용성 확인 순서로 검사한다.
+- 앱 실행 시 ARCore를 무조건 초기화하지 않으며, ArCoreApk.checkAvailability()(일시 상태 시 폴링) → 측정 진입 시 ArCoreApk.requestInstall() → Session 생성 → Depth API 및 Raw Depth/Confidence 가용성 확인 순서로 검사한다.
 - 모드 분류: ARCore Depth Mode(정식 거리·치수 측정), ARCore No-Depth Mode(일반 AR 추적만 가능, 정밀 3D 측정 제한/비활성화), Sensor Tools Mode(ARCore 미지원 시 나침반·수평계 사용), Experimental Depth Mode(별도 RGB 모델/보정 실험 표시, 정밀 측정 보장 금지).Camera2와 ARCore가 동시에 카메라를 점유하지 않도록 설계하며, ARCore 사용 중에는 ARCore Session의 카메라 프레임과 Pose를 우선 사용하고 ARCore 미지원 경로에서만 별도 카메라 파이프라인을 사용한다.
 ### 7-3. 성능, 배터리 및 단계별 개발 우선순위
 - 성능·배터리 기준: 카메라 프리뷰는 30fps 목표(기기 성능에 따라 조정), Object Detection은 5~10fps 또는 요청 시, Segmentation은 대상 선택 시점 중심, Point Cloud/Geometry는 선택된 Mask 영역만 계산한다. AI 모델은 단일 백그라운드 Executor 또는 명확한 스케줄러로 순차 실행하고, 최신 프레임 우선 처리, GPU Delegate 호환성·발열·전력 비교 후 CPU fallback 유지, 저사양 모드 해상도/빈도/밀도 하향, 화면 이탈/onPause 시 카메라·ARCore·센서 리소스 해제를 적용한다.
@@ -461,6 +469,8 @@ com.frankensosege.frankentools/
 2. 의존성 추가·버전 변경·모델 교체 시 본 표를 즉시 갱신함.
 3. 상업 이용 및 고지 의무가 불명확한 구성요소는 릴리스 빌드에 포함하지 않음.
 4. 앱 내 오픈소스 라이선스 화면은 본 표와 동기화하며, 표 갱신 시 화면 데이터를 동시에 갱신함.
+5. 앱 내 목록은 현재 빌드에 포함된 구성요소만 표시하며, AI 모델·마스코트는 확정 시 추가함(Slack Compose Lint는 개발 전용이므로 제외).
+6. Apache 2.0 구성요소는 저작권 표기와 라이선스 URL이 포함된 고지문을 표시하며, 라이선스 전문 수록 여부는 Phase 6에서 확정함.
 
 ## 첨부
 1. AppStrings
