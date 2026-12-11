@@ -42,6 +42,16 @@ class MainHomeViewModel(
     private val cameraPermissionGranted = MutableStateFlow(false)
     private val arCoreSupport = MutableStateFlow(ArCoreSupport.UNKNOWN)
     private val sensorAvailability = MutableStateFlow(SensorAvailability.Assumed)
+    private val trueNorthPermissionDenied = MutableStateFlow(false)
+
+    private val deviceState: Flow<DeviceState> = combine(
+        cameraPermissionGranted,
+        arCoreSupport,
+        sensorAvailability,
+        trueNorthPermissionDenied,
+    ) { camera, arCore, sensors, denied ->
+        DeviceState(camera, arCore, sensors, denied)
+    }
 
     @OptIn(ExperimentalCoroutinesApi::class)
     private val settingsWithStrings: Flow<Pair<AppSettings, AppStrings>> =
@@ -54,10 +64,8 @@ class MainHomeViewModel(
         combine(
             settingsWithStrings,
             selectedTab,
-            cameraPermissionGranted,
-            arCoreSupport,
-            sensorAvailability,
-        ) { (settings, strings), tab, camera, arCore, sensors ->
+            deviceState,
+        ) { (settings, strings), tab, device ->
             MainHomeUiState(
                 strings = strings,
                 isLoading = false,
@@ -68,9 +76,10 @@ class MainHomeViewModel(
                 showCompassOverlay = settings.showCompassOverlay,
                 showLevelOverlay = settings.showLevelOverlay,
                 setupDone = settings.setupDone,
-                cameraPermissionGranted = camera,
-                arCoreSupport = arCore,
-                sensorAvailability = sensors,
+                cameraPermissionGranted = device.cameraPermissionGranted,
+                arCoreSupport = device.arCoreSupport,
+                sensorAvailability = device.sensorAvailability,
+                trueNorthPermissionDenied = device.trueNorthPermissionDenied,
             )
         }.stateIn(
             scope = viewModelScope,
@@ -120,6 +129,20 @@ class MainHomeViewModel(
 
     fun onLevelOverlayChange(show: Boolean) {
         viewModelScope.launch { settingsPreferences.setShowLevelOverlay(show) }
+    }
+
+    fun onTrueNorthChange(enabled: Boolean) {
+        trueNorthPermissionDenied.value = false
+        viewModelScope.launch { settingsPreferences.setTrueNorthEnabled(enabled) }
+    }
+
+    fun onTrueNorthPermissionResult(granted: Boolean) {
+        if (granted) {
+            onTrueNorthChange(true)
+        } else {
+            trueNorthPermissionDenied.value = true
+            viewModelScope.launch { settingsPreferences.setTrueNorthEnabled(false) }
+        }
     }
 
     companion object {
@@ -181,6 +204,31 @@ class MainHomeViewModel(
             qualityUnavailableDescription = "측정 불가: 유효한 깊이 정보가 부족하여 측정할 수 없습니다.",
             qualityLimitsNote = "반사·투명 표면, 검은색이거나 무늬 없는 표면, 강한 햇빛, 작은 물체, 가림, 원거리(약 0.5~5m 범위 밖)에서는 정확도가 떨어질 수 있습니다. 측정값은 참고용이며 모든 환경에서 ±1~2cm 정확도를 보장하지 않습니다.",
             saveAndStartButton = "저장하고 시작",
+            compassDirectionN = "북",
+            compassDirectionNe = "북동",
+            compassDirectionE = "동",
+            compassDirectionSe = "남동",
+            compassDirectionS = "남",
+            compassDirectionSw = "남서",
+            compassDirectionW = "서",
+            compassDirectionNw = "북서",
+            compassModeMagnetic = "자기 북쪽",
+            compassModeTrue = "진북",
+            compassInterferenceWarning = "자기장 간섭이 감지되었습니다. 금속·자석·스피커에서 멀리 떨어진 뒤 보정해 주세요.",
+            compassAccuracyLowWarning = "센서 정확도가 낮습니다. 나침반 보정을 진행해 주세요.",
+            trueNorthPermissionDenied = "위치 권한이 거부되어 진북을 사용할 수 없습니다. 자기 북쪽 기준으로 표시합니다.",
+            trueNorthLocationUnavailable = "위치를 확인할 수 없어 자기 북쪽 기준으로 표시합니다.",
+            levelStatusLevel = "수평입니다",
+            levelStatusTilted = "기울어져 있습니다",
+            levelRollLabel = "좌우 기울기(Roll)",
+            levelPitchLabel = "앞뒤 기울기(Pitch)",
         )
     }
 }
+
+private data class DeviceState(
+    val cameraPermissionGranted: Boolean,
+    val arCoreSupport: ArCoreSupport,
+    val sensorAvailability: SensorAvailability,
+    val trueNorthPermissionDenied: Boolean,
+)

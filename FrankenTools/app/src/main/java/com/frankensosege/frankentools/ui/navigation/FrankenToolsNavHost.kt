@@ -16,6 +16,8 @@ import com.frankensosege.frankentools.ui.home.MainHomeUiState
 import com.frankensosege.frankentools.ui.setting.OpenSourceLicenseScreen
 import com.frankensosege.frankentools.ui.setting.SettingScreen
 import com.frankensosege.frankentools.ui.setting.SettingViewModel
+import com.frankensosege.frankentools.ui.compass.CompassRoute
+import com.frankensosege.frankentools.ui.level.LevelRoute
 
 object FrankenToolsRoutes {
     const val HOME = "home"
@@ -36,6 +38,7 @@ fun FrankenToolsNavHost(
     onCompassOverlayChange: (Boolean) -> Unit,
     onLevelOverlayChange: (Boolean) -> Unit,
     onGrantCameraClick: () -> Unit,
+    onTrueNorthChange: (Boolean) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val navController = rememberNavController()
@@ -58,6 +61,12 @@ fun FrankenToolsNavHost(
                 onLevelOverlayChange = onLevelOverlayChange,
                 onGrantCameraClick = onGrantCameraClick,
                 onSettingClick = { navController.navigate(FrankenToolsRoutes.SETTING) },
+                compassContent = { contentModifier ->
+                    CompassRoute(strings = homeUiState.strings, modifier = contentModifier)
+                },
+                levelContent = { contentModifier ->
+                    LevelRoute(strings = homeUiState.strings, modifier = contentModifier)
+                },
             )
         }
         composable(FrankenToolsRoutes.SETTING) {
@@ -69,6 +78,8 @@ fun FrankenToolsNavHost(
                         popUpTo(FrankenToolsRoutes.SETTING) { inclusive = true }
                     }
                 },
+                trueNorthPermissionDenied = homeUiState.trueNorthPermissionDenied,
+                onTrueNorthChange = onTrueNorthChange,
             )
         }
         composable(FrankenToolsRoutes.LICENSE) {
@@ -86,6 +97,8 @@ private fun SettingRoute(
     onBackClick: () -> Unit,
     onLicenseClick: () -> Unit,
     onSetupSaved: () -> Unit,
+    trueNorthPermissionDenied: Boolean,
+    onTrueNorthChange: (Boolean) -> Unit,
     modifier: Modifier = Modifier,
     settingViewModel: SettingViewModel = viewModel(factory = SettingViewModel.Factory),
 ) {
@@ -93,10 +106,11 @@ private fun SettingRoute(
 
     SettingScreen(
         uiState = settingState,
+        trueNorthPermissionDenied = trueNorthPermissionDenied,
         onBackClick = onBackClick,
         onLanguageChange = settingViewModel::onLanguageChange,
         onUnitChange = settingViewModel::onUnitChange,
-        onTrueNorthChange = settingViewModel::onTrueNorthChange,
+        onTrueNorthChange = onTrueNorthChange,
         onLevelToleranceChange = settingViewModel::onLevelToleranceChange,
         onLicenseClick = onLicenseClick,
         onStartClick = { settingViewModel.onSaveAndStartClick(onSetupSaved) },

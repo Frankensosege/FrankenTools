@@ -26,6 +26,7 @@ data class MainHomeUiState(
     val cameraPermissionGranted: Boolean = false,
     val arCoreSupport: ArCoreSupport = ArCoreSupport.UNKNOWN,
     val sensorAvailability: SensorAvailability = SensorAvailability.Assumed,
+    val trueNorthPermissionDenied: Boolean = false,
 ) {
     val isDarkTheme: Boolean get() = themeMode == ThemeMode.DARK
 }

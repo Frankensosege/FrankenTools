@@ -59,6 +59,7 @@ import com.frankensosege.frankentools.ui.theme.qualityUnavailable
 @Composable
 fun SettingScreen(
     uiState: SettingUiState,
+    trueNorthPermissionDenied: Boolean,
     onBackClick: () -> Unit,
     onLanguageChange: (SupportedLanguage) -> Unit,
     onUnitChange: (SelectedUnit) -> Unit,
@@ -90,6 +91,7 @@ fun SettingScreen(
     ) { innerPadding ->
         SettingContent(
             uiState = uiState,
+            trueNorthPermissionDenied = trueNorthPermissionDenied,
             onLanguageChange = onLanguageChange,
             onUnitChange = onUnitChange,
             onTrueNorthChange = onTrueNorthChange,
@@ -115,6 +117,7 @@ fun SettingScreen(
 @Composable
 private fun SettingContent(
     uiState: SettingUiState,
+    trueNorthPermissionDenied: Boolean,
     onLanguageChange: (SupportedLanguage) -> Unit,
     onUnitChange: (SelectedUnit) -> Unit,
     onTrueNorthChange: (Boolean) -> Unit,
@@ -183,6 +186,14 @@ private fun SettingContent(
                         label = label,
                         selected = uiState.trueNorthEnabled == enabled,
                         onClick = { onTrueNorthChange(enabled) },
+                    )
+                }
+                if (trueNorthPermissionDenied) {
+                    Text(
+                        text = strings.trueNorthPermissionDenied,
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.error,
+                        modifier = Modifier.padding(top = 8.dp),
                     )
                 }
                 OutlinedButton(
@@ -332,6 +343,7 @@ private fun SettingScreenPortraitPreview() {
             onLevelToleranceChange = {},
             onLicenseClick = {},
             onStartClick = {},
+            trueNorthPermissionDenied = false,
         )
     }
 }
@@ -349,6 +361,7 @@ private fun SettingScreenLandscapePreview() {
             onLevelToleranceChange = {},
             onLicenseClick = {},
             onStartClick = {},
+            trueNorthPermissionDenied = true,
         )
     }
 }

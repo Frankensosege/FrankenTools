@@ -28,7 +28,7 @@
 - **광고 오클릭 방지:** 하단 배너 광고(AdBanner)는 조작 버튼 및 히스토리 목록과 명확한 여백을 두고 분리하며, 세로(Portrait)와 가로(Landscape) 양방향 반응형 레이아웃을 적용함.
 ### 1-4. 
 화면내 로고 및 앱 ICON은 ./images/frankenTools_concept_img_half.webp를 사용하여 제작한다.
-시안 이미지를 앱 리소스로 사용할 때는 영문 소문자·숫자·_ 파일명으로 변환하여 res/drawable-nodpi/에 배치함(예: ic_theme_light, ic_theme_dark, img_franken_concept). 원본 파일명 frankenTools_concept_img_half.webp의 frankenToolse는 오타 여부 확인이 필요함(미확인 상태로 문서 원문 유지).
+시안 이미지를 앱 리소스로 사용할 때는 영문 소문자·숫자·_ 파일명으로 변환하여 res/drawable-nodpi/에 배치함(예: ic_theme_light, ic_theme_dark, img_franken_concept).
 
 ---
 

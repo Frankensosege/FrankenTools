@@ -39,6 +39,12 @@ class MainActivity : ComponentActivity() {
         viewModel.onCameraPermissionResult(granted)
     }
 
+    private val locationPermissionLauncher = registerForActivityResult(
+        ActivityResultContracts.RequestPermission(),
+    ) { granted ->
+        viewModel.onTrueNorthPermissionResult(granted)
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContent {
@@ -76,6 +82,7 @@ class MainActivity : ComponentActivity() {
                         onCompassOverlayChange = viewModel::onCompassOverlayChange,
                         onLevelOverlayChange = viewModel::onLevelOverlayChange,
                         onGrantCameraClick = ::requestCameraPermission,
+                        onTrueNorthChange = ::onTrueNorthChange,
                     )
                 }
             }
@@ -87,6 +94,15 @@ class MainActivity : ComponentActivity() {
         viewModel.onCameraPermissionResult(
             PermissionCoordinator.isGranted(this, PermissionCoordinator.CAMERA),
         )
+    }
+
+    private fun onTrueNorthChange(enabled: Boolean) {
+        when {
+            !enabled -> viewModel.onTrueNorthChange(false)
+            PermissionCoordinator.isGranted(this, PermissionCoordinator.COARSE_LOCATION) ->
+                viewModel.onTrueNorthChange(true)
+            else -> locationPermissionLauncher.launch(PermissionCoordinator.COARSE_LOCATION)
+        }
     }
 
     private fun requestCameraPermission() {

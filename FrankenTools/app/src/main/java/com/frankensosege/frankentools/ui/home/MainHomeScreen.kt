@@ -74,6 +74,8 @@ fun MainHomeScreen(
     onLevelOverlayChange: (Boolean) -> Unit,
     onGrantCameraClick: () -> Unit,
     onSettingClick: () -> Unit,
+    compassContent: @Composable (Modifier) -> Unit,
+    levelContent: @Composable (Modifier) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val drawerState = rememberDrawerState(initialValue = DrawerValue.Closed)
@@ -124,6 +126,8 @@ fun MainHomeScreen(
                 modifier = Modifier
                     .fillMaxSize()
                     .padding(innerPadding),
+                compassContent = compassContent,
+                levelContent = levelContent,
             )
         }
     }
@@ -215,6 +219,8 @@ private fun MainBottomBar(
 private fun MainTabContent(
     uiState: MainHomeUiState,
     onGrantCameraClick: () -> Unit,
+    compassContent: @Composable (Modifier) -> Unit,
+    levelContent: @Composable (Modifier) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val strings = uiState.strings
@@ -233,12 +239,12 @@ private fun MainTabContent(
             else -> PlaceholderPanel(label = strings.tabMeasure, modifier = modifier)
         }
         MainTab.COMPASS -> if (uiState.sensorAvailability.compass) {
-            PlaceholderPanel(label = strings.tabCompass, modifier = modifier)
+            compassContent(modifier)
         } else {
             NoticePanel(message = strings.sensorUnavailableCompass, modifier = modifier)
         }
         MainTab.LEVEL -> if (uiState.sensorAvailability.level) {
-            PlaceholderPanel(label = strings.tabLevel, modifier = modifier)
+            levelContent(modifier)
         } else {
             NoticePanel(message = strings.sensorUnavailableLevel, modifier = modifier)
         }
@@ -436,6 +442,8 @@ private fun MainHomeScreenPortraitPreview() {
             onLevelOverlayChange = {},
             onGrantCameraClick = {},
             onSettingClick = {},
+            compassContent = { PlaceholderPanel(label = previewUiState().strings.tabCompass, modifier = it) },
+            levelContent = { PlaceholderPanel(label = previewUiState().strings.tabLevel, modifier = it) },
         )
     }
 }
@@ -456,6 +464,8 @@ private fun MainHomeScreenLandscapePreview() {
             onLevelOverlayChange = {},
             onGrantCameraClick = {},
             onSettingClick = {},
+            compassContent = { PlaceholderPanel(label = previewUiState().strings.tabCompass, modifier = it) },
+            levelContent = { PlaceholderPanel(label = previewUiState().strings.tabLevel, modifier = it) },
         )
     }
 }
