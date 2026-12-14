@@ -74,6 +74,7 @@ fun MainHomeScreen(
     onLevelOverlayChange: (Boolean) -> Unit,
     onGrantCameraClick: () -> Unit,
     onSettingClick: () -> Unit,
+    measureContent: @Composable (Modifier) -> Unit,
     compassContent: @Composable (Modifier) -> Unit,
     levelContent: @Composable (Modifier) -> Unit,
     modifier: Modifier = Modifier,
@@ -126,6 +127,7 @@ fun MainHomeScreen(
                 modifier = Modifier
                     .fillMaxSize()
                     .padding(innerPadding),
+                measureContent = measureContent,
                 compassContent = compassContent,
                 levelContent = levelContent,
             )
@@ -219,6 +221,7 @@ private fun MainBottomBar(
 private fun MainTabContent(
     uiState: MainHomeUiState,
     onGrantCameraClick: () -> Unit,
+    measureContent: @Composable (Modifier) -> Unit,
     compassContent: @Composable (Modifier) -> Unit,
     levelContent: @Composable (Modifier) -> Unit,
     modifier: Modifier = Modifier,
@@ -236,7 +239,7 @@ private fun MainTabContent(
                 message = strings.arCoreUnsupported,
                 modifier = modifier,
             )
-            else -> PlaceholderPanel(label = strings.tabMeasure, modifier = modifier)
+            else -> measureContent(modifier)
         }
         MainTab.COMPASS -> if (uiState.sensorAvailability.compass) {
             compassContent(modifier)
@@ -442,6 +445,7 @@ private fun MainHomeScreenPortraitPreview() {
             onLevelOverlayChange = {},
             onGrantCameraClick = {},
             onSettingClick = {},
+            measureContent = { PlaceholderPanel(label = previewUiState().strings.tabMeasure, modifier = it) },
             compassContent = { PlaceholderPanel(label = previewUiState().strings.tabCompass, modifier = it) },
             levelContent = { PlaceholderPanel(label = previewUiState().strings.tabLevel, modifier = it) },
         )
@@ -464,6 +468,7 @@ private fun MainHomeScreenLandscapePreview() {
             onLevelOverlayChange = {},
             onGrantCameraClick = {},
             onSettingClick = {},
+            measureContent = { PlaceholderPanel(label = previewUiState().strings.tabMeasure, modifier = it) },
             compassContent = { PlaceholderPanel(label = previewUiState().strings.tabCompass, modifier = it) },
             levelContent = { PlaceholderPanel(label = previewUiState().strings.tabLevel, modifier = it) },
         )

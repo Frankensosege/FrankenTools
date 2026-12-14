@@ -18,6 +18,7 @@ import com.frankensosege.frankentools.ui.setting.SettingScreen
 import com.frankensosege.frankentools.ui.setting.SettingViewModel
 import com.frankensosege.frankentools.ui.compass.CompassRoute
 import com.frankensosege.frankentools.ui.level.LevelRoute
+import com.frankensosege.frankentools.ui.measurement.MeasurementRoute
 
 object FrankenToolsRoutes {
     const val HOME = "home"
@@ -61,6 +62,9 @@ fun FrankenToolsNavHost(
                 onLevelOverlayChange = onLevelOverlayChange,
                 onGrantCameraClick = onGrantCameraClick,
                 onSettingClick = { navController.navigate(FrankenToolsRoutes.SETTING) },
+                measureContent = { contentModifier ->
+                    MeasurementRoute(strings = homeUiState.strings, modifier = contentModifier)
+                },
                 compassContent = { contentModifier ->
                     CompassRoute(strings = homeUiState.strings, modifier = contentModifier)
                 },

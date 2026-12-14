@@ -222,6 +222,11 @@ class MainHomeViewModel(
             levelStatusTilted = "기울어져 있습니다",
             levelRollLabel = "좌우 기울기(Roll)",
             levelPitchLabel = "앞뒤 기울기(Pitch)",
+            measureArPreparing = "AR 준비 중입니다…",
+            measureArInstallRequired = "측정 기능을 사용하려면 Google Play 서비스 AR(ARCore) 설치가 필요합니다. 설치 후 다시 시도해 주세요.",
+            measureArSessionError = "AR 세션을 시작할 수 없습니다. 카메라를 사용 중인 다른 앱을 종료한 뒤 다시 시도해 주세요.",
+            measureArRetryButton = "다시 시도",
+            measureDepthUnsupported = "이 기기는 깊이(Depth) 기능을 지원하지 않아 거리·치수 측정이 제한됩니다.",
         )
     }
 }

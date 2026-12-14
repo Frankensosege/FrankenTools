@@ -79,6 +79,11 @@ object StringsSeed {
         StringKey.LEVEL_STATUS_TILTED to "기울어져 있습니다",
         StringKey.LEVEL_ROLL_LABEL to "좌우 기울기(Roll)",
         StringKey.LEVEL_PITCH_LABEL to "앞뒤 기울기(Pitch)",
+        StringKey.MEASURE_AR_PREPARING to "AR 준비 중입니다…",
+        StringKey.MEASURE_AR_INSTALL_REQUIRED to "측정 기능을 사용하려면 Google Play 서비스 AR(ARCore) 설치가 필요합니다. 설치 후 다시 시도해 주세요.",
+        StringKey.MEASURE_AR_SESSION_ERROR to "AR 세션을 시작할 수 없습니다. 카메라를 사용 중인 다른 앱을 종료한 뒤 다시 시도해 주세요.",
+        StringKey.MEASURE_AR_RETRY_BUTTON to "다시 시도",
+        StringKey.MEASURE_DEPTH_UNSUPPORTED to "이 기기는 깊이(Depth) 기능을 지원하지 않아 거리·치수 측정이 제한됩니다.",
     )
 
     private val english = mapOf(
@@ -143,6 +148,11 @@ object StringsSeed {
         StringKey.LEVEL_STATUS_TILTED to "Tilted",
         StringKey.LEVEL_ROLL_LABEL to "Left/right tilt (Roll)",
         StringKey.LEVEL_PITCH_LABEL to "Front/back tilt (Pitch)",
+        StringKey.MEASURE_AR_PREPARING to "Preparing AR…",
+        StringKey.MEASURE_AR_INSTALL_REQUIRED to "Google Play Services for AR (ARCore) is required for measurement. Install it and try again.",
+        StringKey.MEASURE_AR_SESSION_ERROR to "Could not start the AR session. Close other apps that use the camera and try again.",
+        StringKey.MEASURE_AR_RETRY_BUTTON to "Try again",
+        StringKey.MEASURE_DEPTH_UNSUPPORTED to "This device does not support depth sensing, so distance and size measurement is limited.",
     )
 
     private val japanese = mapOf(
@@ -207,6 +217,11 @@ object StringsSeed {
         StringKey.LEVEL_STATUS_TILTED to "傾いています",
         StringKey.LEVEL_ROLL_LABEL to "左右の傾き（Roll）",
         StringKey.LEVEL_PITCH_LABEL to "前後の傾き（Pitch）",
+        StringKey.MEASURE_AR_PREPARING to "ARを準備しています…",
+        StringKey.MEASURE_AR_INSTALL_REQUIRED to "測定機能を使用するには Google Play Services for AR（ARCore）のインストールが必要です。インストール後にもう一度お試しください。",
+        StringKey.MEASURE_AR_SESSION_ERROR to "ARセッションを開始できません。カメラを使用している他のアプリを終了してから、もう一度お試しください。",
+        StringKey.MEASURE_AR_RETRY_BUTTON to "再試行",
+        StringKey.MEASURE_DEPTH_UNSUPPORTED to "この端末は深度（Depth）機能に対応していないため、距離・寸法の測定が制限されます。",
     )
 
     private val chinese = mapOf(
@@ -271,5 +286,10 @@ object StringsSeed {
         StringKey.LEVEL_STATUS_TILTED to "倾斜",
         StringKey.LEVEL_ROLL_LABEL to "左右倾斜（Roll）",
         StringKey.LEVEL_PITCH_LABEL to "前后倾斜（Pitch）",
+        StringKey.MEASURE_AR_PREPARING to "正在准备 AR…",
+        StringKey.MEASURE_AR_INSTALL_REQUIRED to "使用测量功能需要安装 Google Play 服务 AR（ARCore）。安装后请重试。",
+        StringKey.MEASURE_AR_SESSION_ERROR to "无法启动 AR 会话。请关闭其他正在使用相机的应用后重试。",
+        StringKey.MEASURE_AR_RETRY_BUTTON to "重试",
+        StringKey.MEASURE_DEPTH_UNSUPPORTED to "此设备不支持深度（Depth）功能，距离和尺寸测量将受到限制。",
     )
 }

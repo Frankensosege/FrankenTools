@@ -80,5 +80,10 @@ private fun Map<String, String>.toAppStrings(fallback: AppStrings): AppStrings {
         levelStatusTilted = text(StringKey.LEVEL_STATUS_TILTED, fallback.levelStatusTilted),
         levelRollLabel = text(StringKey.LEVEL_ROLL_LABEL, fallback.levelRollLabel),
         levelPitchLabel = text(StringKey.LEVEL_PITCH_LABEL, fallback.levelPitchLabel),
+        measureArPreparing = text(StringKey.MEASURE_AR_PREPARING, fallback.measureArPreparing),
+        measureArInstallRequired = text(StringKey.MEASURE_AR_INSTALL_REQUIRED, fallback.measureArInstallRequired),
+        measureArSessionError = text(StringKey.MEASURE_AR_SESSION_ERROR, fallback.measureArSessionError),
+        measureArRetryButton = text(StringKey.MEASURE_AR_RETRY_BUTTON, fallback.measureArRetryButton),
+        measureDepthUnsupported = text(StringKey.MEASURE_DEPTH_UNSUPPORTED, fallback.measureDepthUnsupported),
     )
 }

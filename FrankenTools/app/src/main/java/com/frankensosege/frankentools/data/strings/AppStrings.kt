@@ -62,4 +62,9 @@ data class AppStrings(
     val levelStatusTilted: String,
     val levelRollLabel: String,
     val levelPitchLabel: String,
+    val measureArPreparing: String,
+    val measureArInstallRequired: String,
+    val measureArSessionError: String,
+    val measureArRetryButton: String,
+    val measureDepthUnsupported: String,
 )
