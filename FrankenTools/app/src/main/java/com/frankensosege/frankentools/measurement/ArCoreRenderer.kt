@@ -11,6 +11,7 @@ import javax.microedition.khronos.opengles.GL10
 class ArCoreRenderer(
     private val controller: ArCoreSessionController,
     private val probe: DepthProbe? = null,
+    private val processor: MeasurementFrameProcessor? = null,
 ) : GLSurfaceView.Renderer {
 
     private val background = BackgroundRenderer()
@@ -64,5 +65,6 @@ class ArCoreRenderer(
         }
         background.draw(frame)
         probe?.onFrame(frame)
+        processor?.onFrame(frame)
     }
 }

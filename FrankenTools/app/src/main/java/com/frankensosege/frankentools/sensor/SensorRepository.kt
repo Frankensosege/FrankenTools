@@ -128,6 +128,68 @@ class SensorRepository(context: Context) {
         awaitClose { manager.unregisterListener(listener) }
     }.conflate()
 
+    /**
+     * 후면 카메라 기준 자기 방위각 스트림(측정 HUD용). 기기를 세워 든 자세를 지원함.
+     * 수집 종료 즉시 리스너를 해제함.
+     */
+    fun cameraHeadingUpdates(displayRotation: () -> Int): Flow<HeadingSample> = callbackFlow {
+        val manager = sensorManager
+        val rotationSensor = manager?.getDefaultSensor(Sensor.TYPE_ROTATION_VECTOR)
+        val accelerometer = manager?.getDefaultSensor(Sensor.TYPE_ACCELEROMETER)
+        val magnetic = manager?.getDefaultSensor(Sensor.TYPE_MAGNETIC_FIELD)
+        if (manager == null || (rotationSensor == null && (accelerometer == null || magnetic == null))) {
+            close()
+            return@callbackFlow
+        }
+
+        val gravity = FloatArray(3)
+        val geomagnetic = FloatArray(3)
+        val rotationMatrix = FloatArray(9)
+        var hasGravity = false
+        var smoothed: Float? = null
+
+        fun emitHeading() {
+            val raw = CameraHeading.azimuthDegrees(rotationMatrix, displayRotation())
+            val next = CompassEngine.smoothAngle(smoothed, raw)
+            smoothed = next
+            trySend(HeadingSample(next, CompassAccuracy.UNKNOWN, null))
+        }
+
+        val listener = object : SensorEventListener {
+            override fun onSensorChanged(event: SensorEvent) {
+                when (event.sensor.type) {
+                    Sensor.TYPE_ROTATION_VECTOR -> {
+                        SensorManager.getRotationMatrixFromVector(rotationMatrix, event.values)
+                        emitHeading()
+                    }
+                    Sensor.TYPE_ACCELEROMETER -> {
+                        System.arraycopy(event.values, 0, gravity, 0, 3)
+                        hasGravity = true
+                    }
+                    Sensor.TYPE_MAGNETIC_FIELD -> {
+                        System.arraycopy(event.values, 0, geomagnetic, 0, 3)
+                        if (hasGravity &&
+                            SensorManager.getRotationMatrix(rotationMatrix, null, gravity, geomagnetic)
+                        ) {
+                            emitHeading()
+                        }
+                    }
+                }
+            }
+
+            override fun onAccuracyChanged(sensor: Sensor, newAccuracy: Int) = Unit
+        }
+
+        if (rotationSensor != null) {
+            manager.registerListener(listener, rotationSensor, SensorManager.SENSOR_DELAY_UI)
+        } else {
+            manager.registerListener(listener, accelerometer, SensorManager.SENSOR_DELAY_UI)
+            manager.registerListener(listener, magnetic, SensorManager.SENSOR_DELAY_UI)
+        }
+
+        awaitClose { manager.unregisterListener(listener) }
+    }.conflate()
+
     /** Roll/Pitch 스트림. 수집 종료 즉시 리스너를 해제함. */
     fun tiltUpdates(displayRotation: () -> Int): Flow<TiltSample> = callbackFlow {
         val manager = sensorManager

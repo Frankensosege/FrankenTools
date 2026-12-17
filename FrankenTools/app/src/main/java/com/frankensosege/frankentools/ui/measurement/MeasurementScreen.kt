@@ -6,7 +6,10 @@ import android.content.ContextWrapper
 import android.opengl.GLSurfaceView
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -26,10 +29,13 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
+import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.frankensosege.frankentools.data.model.SelectedUnit
 import com.frankensosege.frankentools.data.strings.AppStrings
+import com.frankensosege.frankentools.measurement.OverlayPoints
 import com.frankensosege.frankentools.measurement.ArCoreRenderer
 import com.frankensosege.frankentools.measurement.DepthProbe
 import com.frankensosege.frankentools.ui.components.rememberDisplayRotation
@@ -44,20 +50,29 @@ private class GlViewHolder {
 @Composable
 fun MeasurementRoute(
     strings: AppStrings,
+    unit: SelectedUnit,
+    showCompass: Boolean,
+    showLevel: Boolean,
     modifier: Modifier = Modifier,
     viewModel: MeasurementViewModel = viewModel(factory = MeasurementViewModel.Factory),
+    hudViewModel: MeasurementHudViewModel = viewModel(factory = MeasurementHudViewModel.Factory),
 ) {
     val context = LocalContext.current
     val activity = remember(context) { context.findActivity() }
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val displayRotation = rememberDisplayRotation()
     val sessionController = viewModel.sessionController
-    val renderer = remember(sessionController) {
-        ArCoreRenderer(sessionController, DepthProbe(sessionController))
+    val frameProcessor = viewModel.frameProcessor
+    val renderer = remember(sessionController, frameProcessor) {
+        ArCoreRenderer(sessionController, DepthProbe(sessionController), frameProcessor)
     }
+    val target by viewModel.target.collectAsStateWithLifecycle()
+    val overlay = frameProcessor.overlay.collectAsStateWithLifecycle()
+    val sensors = hudViewModel.sensors.collectAsStateWithLifecycle(minActiveState = Lifecycle.State.RESUMED)
     val glViewHolder = remember { GlViewHolder() }
 
     LaunchedEffect(displayRotation) { renderer.onDisplayRotationChange(displayRotation) }
+    LaunchedEffect(displayRotation, hudViewModel) { hudViewModel.onDisplayRotationChange(displayRotation) }
 
     // 선언 순서 유지: 재개는 위→아래(Session → GL), 일시정지는 아래→위(GL → Session)
     LifecycleResumeEffect(sessionController, activity) {
@@ -71,7 +86,15 @@ fun MeasurementRoute(
 
     MeasurementScreen(
         uiState = uiState,
+        target = target,
+        unit = unit,
+        showCompass = showCompass,
+        showLevel = showLevel,
+        sensors = { sensors.value },
+        overlay = { overlay.value },
         strings = strings,
+        onTap = { x, y -> viewModel.onTap(x, y, sensors.value) },
+        onClearClick = viewModel::onClearClick,
         onRetryClick = { activity?.let(viewModel::onRetryClick) },
         cameraContent = { cameraModifier ->
             AndroidView(
@@ -89,21 +112,76 @@ fun MeasurementRoute(
 @Composable
 fun MeasurementScreen(
     uiState: MeasurementUiState,
+    target: TargetState,
+    unit: SelectedUnit,
+    showCompass: Boolean,
+    showLevel: Boolean,
+    sensors: () -> SensorSnapshot,
+    overlay: () -> OverlayPoints?,
     strings: AppStrings,
+    onTap: (Float, Float) -> Unit,
+    onClearClick: () -> Unit,
     onRetryClick: () -> Unit,
     cameraContent: @Composable (Modifier) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     Box(modifier = modifier.fillMaxSize()) {
         when (uiState.status) {
-            ArSessionStatus.RUNNING -> {
-                cameraContent(Modifier.fillMaxSize())
-                if (!uiState.depthSupported) {
-                    DepthNotice(
-                        text = strings.measureDepthUnsupported,
-                        modifier = Modifier.align(Alignment.BottomCenter),
-                    )
+            ArSessionStatus.RUNNING -> if (uiState.depthSupported) {
+                BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
+                    val viewfinder: @Composable (Modifier) -> Unit = { areaModifier ->
+                        Box(modifier = areaModifier) {
+                            cameraContent(Modifier.fillMaxSize())
+                            MeasurementViewfinder(
+                                strings = strings,
+                                showCompass = showCompass,
+                                showLevel = showLevel,
+                                sensors = sensors,
+                                overlay = overlay,
+                                onTap = onTap,
+                            )
+                        }
+                    }
+                    if (maxWidth > maxHeight) {
+                        Row(modifier = Modifier.fillMaxSize()) {
+                            viewfinder(
+                                Modifier
+                                    .weight(1.6f)
+                                    .fillMaxHeight(),
+                            )
+                            MeasurementResultCard(
+                                state = target,
+                                unit = unit,
+                                strings = strings,
+                                onClearClick = onClearClick,
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .fillMaxHeight(),
+                            )
+                        }
+                    } else {
+                        Column(modifier = Modifier.fillMaxSize()) {
+                            viewfinder(
+                                Modifier
+                                    .weight(1.6f)
+                                    .fillMaxWidth(),
+                            )
+                            MeasurementResultCard(
+                                state = target,
+                                unit = unit,
+                                strings = strings,
+                                onClearClick = onClearClick,
+                                modifier = Modifier.weight(1f),
+                            )
+                        }
+                    }
                 }
+            } else {
+                cameraContent(Modifier.fillMaxSize())
+                DepthNotice(
+                    text = strings.measureDepthUnsupported,
+                    modifier = Modifier.align(Alignment.BottomCenter),
+                )
             }
             ArSessionStatus.PREPARING -> MessagePanel(
                 message = strings.measureArPreparing,
@@ -204,7 +282,15 @@ private fun MeasurementScreenPortraitPreview() {
     FrankenToolsTheme(darkTheme = true) {
         MeasurementScreen(
             uiState = MeasurementUiState(status = ArSessionStatus.RUNNING, depthSupported = false),
+            target = TargetState.Idle,
+            unit = SelectedUnit.METRIC,
+            showCompass = true,
+            showLevel = true,
+            sensors = { SensorSnapshot() },
+            overlay = { null },
             strings = previewStrings(),
+            onTap = { _, _ -> },
+            onClearClick = {},
             onRetryClick = {},
             cameraContent = { Box(modifier = it) },
         )
@@ -217,7 +303,15 @@ private fun MeasurementScreenLandscapePreview() {
     FrankenToolsTheme(darkTheme = false) {
         MeasurementScreen(
             uiState = MeasurementUiState(status = ArSessionStatus.ERROR),
+            target = TargetState.Idle,
+            unit = SelectedUnit.METRIC,
+            showCompass = true,
+            showLevel = true,
+            sensors = { SensorSnapshot() },
+            overlay = { null },
             strings = previewStrings(),
+            onTap = { _, _ -> },
+            onClearClick = {},
             onRetryClick = {},
             cameraContent = { Box(modifier = it) },
         )

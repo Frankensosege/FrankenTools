@@ -63,7 +63,13 @@ fun FrankenToolsNavHost(
                 onGrantCameraClick = onGrantCameraClick,
                 onSettingClick = { navController.navigate(FrankenToolsRoutes.SETTING) },
                 measureContent = { contentModifier ->
-                    MeasurementRoute(strings = homeUiState.strings, modifier = contentModifier)
+                    MeasurementRoute(
+                        strings = homeUiState.strings,
+                        unit = homeUiState.unit,
+                        showCompass = homeUiState.showCompassOverlay,
+                        showLevel = homeUiState.showLevelOverlay,
+                        modifier = contentModifier,
+                    )
                 },
                 compassContent = { contentModifier ->
                     CompassRoute(strings = homeUiState.strings, modifier = contentModifier)

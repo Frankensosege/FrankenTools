@@ -1,6 +1,6 @@
 # 프랑켄툴즈(Franken Tools) — 프로젝트 개발 가이드라인
-- 문서 버전: 2.2 (통합 최종본)
-- 기준일: 2026-12-10
+- 문서 버전: 2.3 (통합 최종본)
+- 기준일: 2026-12-17
 - 플랫폼 및 UI: Android Native (Kotlin + 100% Jetpack Compose, @Preview 가로/세로 포함, Slack Compose Lint 전면 준수)
 - 아키텍처: MVVM (MutableStateFlow/StateFlow + collectAsStateWithLifecycle) + Kotlin Coroutines (Dispatchers.Default/IO) + Room DB
 - 최소/타겟 SDK 및 ABI: minSdk 28 (Android 9.0) / targetSdk 36 (Android 16) / compileSdk 36 / arm64-v8a 필수
@@ -28,7 +28,8 @@
 
 | 기능 | 주요 기능 | 구현 기반 |
 |---|---|---|
-| 오브젝트 측정 | 카메라 화면에서 대상 선택(자동 감지 박스 선택 및 터치 기반 Interactive Segmentation Mask), 거리(대표·표면·중심) 및 가로·세로·깊이 추정, 측정 품질(양호/주의/측정 불가) 표시, 상단 방위·좌우 수평 HUD 및 전면 미리보기 전환 | Camera / ARCore Depth / AI Segmentation / 3D Geometry(Point Cloud, Outlier 제거, Plane Fitting, PCA/OBB) |
+| 오브젝트 측정 (사물 모드) | 공간 내 배치된 입체 사물을 카메라 화면에서 선택(자동 감지 박스 선택 및 터치 기반 Interactive Segmentation Mask), 거리(대표·표면·중심) 및 가로·세로·깊이 추정, 측정 품질(양호/주의/측정 불가) 표시, 상단 방위·좌우 수평 HUD 및 전면 미리보기 전환 | Camera / ARCore Depth / AI Segmentation / 3D Geometry(Point Cloud, Outlier 제거, Plane Fitting, PCA/OBB) |
+| 오브젝트 측정 (평면 모드) | 창·문·액자·벽걸이 TV·러그·상판 등 벽 또는 수평면 위의 대상을 기준면 터치와 모서리 4점 지정으로 측정, 거리 및 가로·세로·면적 추정 | Camera / ARCore Depth / Plane Fitting / Ray-Plane Intersection |
 | 나침반 | 방위각 0~359.9°, 8/16방위 표시, 자기 북쪽·진북 표시, 센서 정확도·8자(∞) 보정 및 자기장 간섭 경고, 가로/세로 회전 축 보정 | Android Sensor Framework (TYPE_ROTATION_VECTOR 우선, 대체 TYPE_ACCELEROMETER + TYPE_MAGNETIC_FIELD, 보조 TYPE_GYROSCOPE) |
 | 수평계 | 좌우(Roll)·앞뒤(Pitch) 기울기, 0.0° 기준 편차, 허용 오차(±0.5°, ±1.0°, ±2.0° 등) 기반 수평 상태 표시, Portrait/Landscape 축 변환 | Accelerometer / Rotation Vector / Gyroscope |
 | 전면 미리보기 및 측정 히스토리 | 측정 실행 후 전면 미리보기 화면 전환, 상단 방위·좌우 수평·마스크/치수/품질 합성 이미지 표시, [저장](파일명 자동 제시·수정, JPEG/PNG 선택, Room DB 기록) 및 [재측정], 측정 히스토리 목록 터치 시 저장 사진 조회 | Compose Overlay / Local Storage / Room DB |
@@ -132,7 +133,11 @@ ARCore가 모든 Android 기기에서 동작하는 것은 아니므로 OS 버전
 
 ### 3-2. 측정 화면 (MainHomeScreen — 오브젝트 측정 뷰)
 - **하단 전환 바 연동:** MainHomeScreen 하단의 측정 / 나침반 / 수평 버튼 중 측정 선택 시 및 최초 화면 진입 시 메인 콘텐츠 영역에 오브젝트 측정 뷰를 표시함.
-- **표시 및 조작 요소:** 
+- **측정 모드:** 측정 뷰에 `[사물] [평면]` 모드 탭을 두고 사용자가 직접 선택함(자동 판별 미적용). 사물 모드에서 벽은 제거 대상 배경이고, 평면 모드에서 벽·수평면은 계산 기준면임.
+  1. 사물 모드: 사물 1회 터치 → 마스크 생성 → 거리, 가로·세로·깊이, 품질 표시.
+  2. 평면 모드: 기준면(벽, 바닥, 책상 등) 1회 터치 → 대상의 모서리 4점 순차 터치 → 거리, 가로·세로·면적, 품질 표시. 점 되돌리기와 초기화를 제공함. 영역은 사각형 4점으로 한정하며 자유 다각형은 후속 확장 대상임.
+  3. 모드 전환 시 진행 중인 선택과 오버레이를 초기화함.
+- **표시 및 조작 요소:** (아래 1~2는 사물 모드 기준이며 평면 모드 표시 항목은 위 "측정 모드"를 따름)
   1. 카메라 프리뷰, 선택적 자동 감지 박스, 터치 기반 Interactive Segmentation Mask를 표시한다.
   2. 거리(대표 거리 기본값, 표면 거리, 중심 거리 정의 지원) 및 가로·세로·깊이 치수, 측정 품질(양호 / 주의 / 측정 불가)을 표시한다.
   3. 측정 실행 액션 터치 시 측정을 확정하고, AdMob 전면 광고 노출 후 MainHomeScreen 내에서 전면 미리보기 화면으로 전환한다.
@@ -144,6 +149,7 @@ ARCore가 모든 Android 기기에서 동작하는 것은 아니므로 OS 버전
 - **Raw Depth 신뢰도 임계값:** 신뢰도(0~255) 128 이상 픽셀만 사용(잠정). 유효 거리 0.5~5m 외 픽셀은 제외하며, Phase 6에서 확정함
 - 카메라 권한 영구 거부 시 기기 설정 앱의 앱 정보 화면(ACTION_APPLICATION_DETAILS_SETTINGS)으로 이동하고, onResume 시 권한 상태를 재확인함.
 - Phase 3 잠정 상수(신뢰도 128, 거리 0.5~5m, ROI 30%, 깊이 대역 ±7cm)를 Phase 6 확정 대상
+- **HUD 방위 기준:** 측정 HUD의 방위는 후면 카메라 시선 기준(시선 + 화면 상단축의 수평 성분)으로 계산하며, 나침반 탭의 기기 상단축 기준과 구분함.
 
 ### 3-3. 나침반 (MainHomeScreen — 나침반 뷰)
 - **하단 전환 바 연동:** MainHomeScreen 하단의 나침반 버튼 선택 시 메인 콘텐츠 영역을 나침반 뷰로 전환함.
@@ -253,19 +259,25 @@ com.frankensosege.frankentools/
 │   ├── ArCoreSessionController.kt
 │   ├── BackgroundRenderer.kt
 │   ├── CameraFrameProvider.kt            # 카메라 프레임 및 intrinsics 관리
+│   ├── CoordinateTransformer.kt          # 카메라/월드 좌표계 변환 및 해상도 정합
+│   ├── DepthEstimator.kt                 # ARCore 주력 / MiDaS v2.1 Small 보조 깊이 처리
 │   ├── DepthModels.kt
 │   ├── DepthProbe.kt                     # Phase 6까지 DEBUG 전용 검증 도구
+│   ├── DepthRegionGrowingSegmenter.kt    # 깊이 영역 확장 임시 Segmenter (Phase 5 교체 대상)
+│   ├── GeometryEstimator.kt              # Outlier 제거, Plane Fitting, PCA/OBB 치수·거리 계산
+│   ├── MeasurementFrameProcessor.kt      # 터치 → 깊이 좌표 변환, 프레임별 오버레이 갱신
+│   ├── MeasurementOverlayRenderer.kt     # 프레임 + 마스크/치수 + 상단 방위 + 좌우 수평 합성 렌더러
+│   ├── MeasurementQualityEvaluator.kt    # 유효 픽셀·coverage·신뢰도 기반 품질(양호/주의/불가) 판정
 │   ├── ObjectDetector.kt                 # EfficientDet-Lite0 INT8 / YOLOX-Nano 인터페이스
 │   ├── ObjectSegmenter.kt                # 터치 기반 Interactive Segmentation 인터페이스
-│   ├── DepthEstimator.kt                 # ARCore 주력 / MiDaS v2.1 Small 보조 깊이 처리
+│   ├── ObjectMeasurer.kt                 # 사물 모드 측정 파이프라인
+│   ├── OverlayProjector.kt               # 3D 점군 → 화면 좌표 투영
 │   ├── PointCloudBuilder.kt              # Depth + intrinsics → 3D 점군 생성
-│   ├── CoordinateTransformer.kt          # 카메라/월드 좌표계 변환 및 해상도 정합
-│   ├── GeometryEstimator.kt              # Outlier 제거, Plane Fitting, PCA/OBB 치수·거리 계산
-│   ├── MeasurementQualityEvaluator.kt    # 유효 픽셀·coverage·신뢰도 기반 품질(양호/주의/불가) 판정
-│   └── MeasurementOverlayRenderer.kt     # 프레임 + 마스크/치수 + 상단 방위 + 좌우 수평 합성 렌더러
+│   └── SupportPlaneRemover.kt            # 월드 Y 기반 수평 받침면 검출·제거
 │
 ├── sensor/                               # 나침반·수평계 센서 엔진
 │   ├── SensorRepository.kt               # 센서 가용성 확인 및 onResume/onPause 수명주기 관리
+│   ├── CameraHeading.kt                  # 측정 HUD용 후면 카메라 시선 기준 방위각
 │   ├── CompassEngine.kt                  # Rotation Vector / Accel+Mag 기반 방위각·방위 문자·회전 보정
 │   ├── LevelEngine.kt                    # Roll/Pitch·0.0° 편차·허용 오차 판정·화면 회전 축 재매핑
 │   └── MagneticDeclinationProvider.kt    # 위치 기반 GeomagneticField 자기 편각 계산(진북)
@@ -283,6 +295,9 @@ com.frankensosege.frankentools/
 │   │   └── MainHomeUiState.kt            # 메인·미리보기·파일명/포맷·히스토리·테마(themeMode) UI 상태 모델
 │   ├── measurement/
 │   │   ├── MeasurementScreen.kt          # 오브젝트 측정 뷰(상단 방위·좌우 수평·치수·품질·드로어)
+│   │   ├── MeasurementHud.kt             # 마스크·방위·수평 오버레이 및 결과 카드
+│   │   ├── MeasurementHudViewModel.kt    # HUD 센서 상태 관리
+│   │   ├── MeasurementFormatter.kt       # 거리·치수 단위 환산 표시
 │   │   ├── MeasurementViewModel.kt       # 측정 파이프라인 및 캡처 시점 센서 스냅샷 상태 관리
 │   │   └── MeasurementUiState.kt         # 측정 뷰 UI 상태 모델
 │   ├── compass/
@@ -433,6 +448,17 @@ com.frankensosege.frankentools/
 - **치수 추정 및 거리 정의:** 마스크 내부 유효 Depth 추출 → confidence/거리 범위 필터링 → 통계 기반 outlier 제거 → Point Cloud 생성 → PCA 또는 Oriented Bounding Box(OBB) 계산 → 필요 시 평면 피팅 및 물체 형태별 축 보정 → 각 축 최대·최소 범위 차이로 가로·세로·깊이를 산출한다.
   1. 거리 정의: 대표 거리(마스크 내 유효 Depth 기반 대표값, 기본 UI 표시값), 표면 거리(카메라에서 대상 표면까지 거리), 중심 거리(추정 대상 중심까지 거리).
   2. 주의: PCA가 가구 앞·뒤나 상자 가로·세로 등 의미론적 축을 항상 보장하지 않으므로 형태별 보정 전략을 분리하고, 가려진 뒷면·보이지 않는 깊이의 단일 시점 복원 한계를 안내한다.
+- **사물 모드 배경면 처리:**
+  1. 수평 받침면: 월드 Y(중력축) 기준으로 대상 아래의 수평면을 검출해 제외한 뒤 재분할함. 받침면 자체를 터치한 경우 제거하지 않음.
+  2. 수직 배경면(배치 4-B2): 터치 지점보다 뒤에 있고 대상 바깥까지 넓게 이어지는 수직 평면을 검출해 제외한 뒤 재분할함. 대상 앞면을 배경면으로 오인하지 않는 조건을 포함함.
+- **평면 모드 파이프라인(배치 4-C):** 기준면 터치 주변의 유효 Depth로 평면(벽 또는 수평면) 피팅 → 모서리 터치별 카메라 시선과 평면의 교점을 World 좌표로 계산 → 4점 사이 거리로 가로·세로, 사각형 넓이로 면적 산출. 대상 내부(유리 등)의 Depth는 사용하지 않음. 무늬 없는 벽은 평면 추정이 실패할 수 있고, 기준면에서 들어가거나 튀어나온 대상은 그만큼 오차가 발생함을 안내함.
+- **Phase 4 잠정 상수(Phase 6 확정 대상):**
+  1. 영역 확장: 이웃 반경 2px, 인접 깊이 차 max(3cm, 깊이의 3%), 시작점 대비 ±0.6m, 시작점 탐색 반경 4px
+  2. Outlier: k=3, σ 하한 1cm
+  3. 품질 "깊이 분산 낮음": 1.4826×MAD ÷ 중앙값 ≤ 0.08
+  4. 가로·세로: OBB 범위에 1픽셀 피치 가산
+  5. 받침면: 밴드 ±1.5cm, 제거 여유 1.5cm, 최소 점 30개·15%, 수평 확산 표준편차 1.5cm, 면 아래 허용 5%, 면 위 최소 50점
+  6. 터치 대기 2초, 오버레이 최대 1,500점
 - **측정 거리 및 품질 기준:** ARCore Depth는 약 0.5~5m 구간에서 가장 안정적인 결과를 기대할 수 있으며, 모든 거리에서 ±1~2cm를 보장하지 않는다. 반사·투명·검은색·무늬 없는 표면, 강한 햇빛, 빠른 움직임, 작은 물체, 심한 가림은 품질 저하(주의 / 측정 불가) 조건으로 표시한다.
 - **검증 도구:** DepthProbe(DEBUG 빌드 전용, 0.5초 간격)가 중앙 ROI 통계와 "깊이 대역 점군" 외곽 크기를 Logcat으로 출력함. 릴리스 빌드에서는 동작하지 않음
 - Phase 3 잠정 상수(신뢰도 128, 거리 0.5~5m, ROI 30%, 깊이 대역 ±7cm)를 Phase 6 확정 대상
@@ -447,7 +473,7 @@ com.frankensosege.frankentools/
   Phase 1: 프로젝트 골격(Compose·Gradle·Manifest·arm64-v8a), MainHomeScreen 및 화면 전환 골격, 카메라 권한·ARCore 지원·센서 존재 확인.
   Phase 2: 나침반(TYPE_ROTATION_VECTOR 우선·8자 보정·자기장 간섭·진북) 및 수평계(TYPE_ACCELEROMETER·회전 축 재매핑·허용 오차).
   Phase 3: ARCore Session 수명주기, Raw Depth/Confidence 수집, intrinsics/Pose 처리, Point Cloud 생성.
-  Phase 4: 터치/마스크 Depth 정합, outlier 제거, PCA/OBB/평면 피팅, 거리·치수 계산 및 전면 미리보기/저장/히스토리 연동.
+  Phase 4: 터치/마스크 Depth 정합, outlier 제거, PCA/OBB/평면 피팅, 거리·치수 계산 및 전면 미리보기/저장/히스토리 연동. 배치 구성: 4-A 기하 엔진 → 4-B 사물 모드 HUD·받침면 제거 → 4-B2 수직 배경면 제거 → 4-C 평면 측정 모드 → 4-D 합성·미리보기·저장·히스토리(두 모드 공통). AdMob 연동은 Phase 6으로 이월하고 전면 광고 호출 지점만 인터페이스로 둠.
   Phase 5: Detector(EfficientDet-Lite0 INT8 vs YOLOX-Nano) 벤치마크, Interactive Segmenter 배포·라이선스 검증, MiDaS v2.1 Small 보조 실험 및 런타임·양자화 결정.
   Phase 6: 기기별 정확도·속도·발열 검증, 측정 거리/물체 유형 한계 확정, AdMob(테스트 기기 제한 포함) 및 In-App Update(FLEXIBLE) 검증, Google Play 정책·라이선스 고지 및 릴리스 빌드.
   **우선순위 원칙: Detector보다 ARCore Depth와 3D Geometry 엔진을 먼저 검증한다.**
@@ -458,6 +484,7 @@ com.frankensosege.frankentools/
   3. 자기장 간섭 임계값(25~65µT)을 기기별로 검증
 - **구현 방식:** Composable 내 DisposableEffect에서 LocalView.current.keepScreenOn을 설정·해제함. 별도 권한은 필요 없음.
 - **측정 및 저장 검증:** ARCore·Depth 미지원 기기 대체/제한 동작, Raw Depth Confidence 필터링, intrinsics·해상도 차이 반영, 마스크 외부 Depth 제외, 품질 저하 조건 안내, 전면 미리보기 → 파일명(자동 제시·수정) 및 JPEG/PNG 선택 저장 → Room DB 기록 및 히스토리 사진 조회 정상 동작. 저장 경로(images/) 생성·기록 확인, 파일명 금지 문자 정제, 외부 저장소 사용 불가 시 내부 저장소 대체 동작.
+- **측정 모드 검증:** 벽 앞 사물(정면·45°)의 벽 분리, 사물 앞면의 오제거 여부, 평면 모드의 벽·수평면 대상 치수·면적 오차, 유리창 측정, 모드 전환 시 선택 초기화.
 - **광고·업데이트·회전·성능 검증:** BuildConfig.DEBUG 및 테스트 기기 ID 환경에서 테스트 광고만 노출, 릴리스 실광고 및 FLEXIBLE 백그라운드 다운로드 후 재실행 안내 동작, 가로/세로 회전 시 상태 보존 및 오클릭 없음, 저사양/장시간 측정 시 메모리·발열·배터리 및 리소스 해제 확인.
 ※ Android_AI_Object_Measurement_App_Design.md는 7장까지 본 문서에 통합되었으므로 참고용 아카이브로 보관하거나 정리할 수 있음.
 - **정확도 시험 방법:** 거리 구간별(예: 0.5m, 1m, 2m, 3m, 5m) 기준 물체와 캘리퍼스 등 기준 측정기로 실측치를 확보하고, 표면 재질·조명·물체 크기·기기 모델별 반복 측정의 평균 오차·절대 오차·표준편차를 기록하여 오차 분포로 평가한다.
@@ -508,5 +535,6 @@ com.frankensosege.frankentools/
 2. 변경 이력 표
 | 버전	| 일자	| 내용 |
 |---|---|---|
+| 2.3	| 2026-12-17	| 측정 모드 2종(사물·평면) 추가, 사물 모드 배경면 처리, Phase 4 배치 구성 및 잠정 상수, 4장 파일 구조 갱신, HUD 방위 기준 명기 |
 | 2.2	| 2026-12-10	| Phase 1 완료 반영(빌드 기준선·ChromeOS ABI lint 억제, 테마·저장 경로·QualityColors·드로어 "전체 설정"·라이선스 화면·saveLocationNotice), 5장 원칙 1·3·4·9 보강, 오탈자·중복 문구 정리 |
 ---
