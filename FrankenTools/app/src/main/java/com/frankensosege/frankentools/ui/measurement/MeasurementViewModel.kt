@@ -8,7 +8,7 @@ import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import com.frankensosege.frankentools.measurement.ArCoreSessionController
 import com.frankensosege.frankentools.measurement.SessionResult
-import com.frankensosege.frankentools.measurement.GeometryEstimator
+import com.frankensosege.frankentools.measurement.MaskFiller
 import com.frankensosege.frankentools.measurement.MeasurementFrameProcessor
 import com.frankensosege.frankentools.measurement.MeasurementResult
 import com.frankensosege.frankentools.measurement.ObjectMeasurer
@@ -71,8 +71,9 @@ class MeasurementViewModel(
                         capture.screenRightX,
                         capture.screenRightY,
                     )
+                    // 표시용 점군은 빈틈을 메운 마스크를 사용함(치수 계산에는 영향 없음)
                     measured to (measured as? MeasurementResult.Measured)?.let {
-                        GeometryEstimator.buildCloud(capture.snapshot, it.mask)
+                        MaskFiller.displayCloud(capture.snapshot, it.mask)
                     }
                 }
                 if (id != requestId) return
@@ -85,7 +86,9 @@ class MeasurementViewModel(
                         sensors = sensors,
                     )
                 }
-                cloud?.let(frameProcessor::showPoints)
+                val pixelPitch = (result as? MeasurementResult.Measured)
+                    ?.let { it.distances.representative / capture.snapshot.intrinsics.fx } ?: 0f
+                cloud?.let { frameProcessor.showPoints(it, pixelPitch) }
             }
         }
     }

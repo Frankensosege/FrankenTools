@@ -228,7 +228,7 @@ class MainHomeViewModel(
             measureArRetryButton = "다시 시도",
             measureDepthUnsupported = "이 기기는 깊이(Depth) 기능을 지원하지 않아 거리·치수 측정이 제한됩니다.",
             measureTapHint = "측정할 사물을 터치해 주세요.",
-            measureProcessing = "측정 중입니다…",
+            measureProcessing = "측정 중입니다. 기기를 잠시 고정해 주세요…",
             measureNoTarget = "대상을 찾지 못했습니다. 사물의 다른 지점을 터치해 주세요.",
             measureDepthNotReady = "깊이 정보를 준비하지 못했습니다. 기기를 천천히 좌우로 움직인 뒤 다시 터치해 주세요.",
             measureClearButton = "선택 해제",

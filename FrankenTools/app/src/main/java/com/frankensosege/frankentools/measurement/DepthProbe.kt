@@ -4,7 +4,6 @@ import android.util.Log
 import com.frankensosege.frankentools.BuildConfig
 import com.google.ar.core.Frame
 import java.util.Locale
-import kotlin.math.atan
 
 /** Phase 3 검증용: 0.5초 간격으로 중앙 ROI 통계와 깊이 대역 점군 크기를 Logcat(tag: DepthProbe)에 출력함. */
 class DepthProbe(
@@ -14,7 +13,6 @@ class DepthProbe(
     private val depthProvider: ArCoreDepthProvider = ArCoreDepthProvider(),
 ) {
     private var lastLogNanos = 0L
-    private var intrinsicsLogged = false
 
     /** GL 스레드에서 호출함. */
     fun onFrame(frame: Frame) {
@@ -31,23 +29,8 @@ class DepthProbe(
             cameraToWorld = cameraState.cameraToWorld,
         )
 
-        if (!intrinsicsLogged) {
-            intrinsicsLogged = true
-            val tex = cameraState.intrinsics
-            val k = snapshot.intrinsics
-            val hfov = Math.toDegrees(2.0 * atan(k.width / (2.0 * k.fx)))
-            val vfov = Math.toDegrees(2.0 * atan(k.height / (2.0 * k.fy)))
-            log(
-                "intrinsics tex=%dx%d (aspect %.3f) depth=%dx%d (aspect %.3f) fx=%.1f fy=%.1f hfov=%.1f vfov=%.1f".format(
-                    Locale.US,
-                    tex.width, tex.height, tex.width.toFloat() / tex.height,
-                    k.width, k.height, k.width.toFloat() / k.height,
-                    k.fx, k.fy, hfov, vfov,
-                ),
-            )
-        }
-
         val roi = DepthRegion.centered(depthMap.width, depthMap.height, DepthDefaults.ROI_FRACTION)
+        logConfidence(depthMap, roi)
         val roiCloud = PointCloudBuilder.build(snapshot, roi)
         val coverage = if (roi.pixelCount > 0) roiCloud.count * 100 / roi.pixelCount else 0
         if (roiCloud.count == 0) {
@@ -73,6 +56,27 @@ class DepthProbe(
         )
     }
 
+    /** 중앙 ROI의 깊이 0(무효)과 신뢰도 구간별 픽셀 수를 출력함. 신뢰도 임계값 조정 근거로 사용함. */
+    private fun logConfidence(depthMap: DepthMap, roi: DepthRegion) {
+        var invalid = 0
+        val buckets = IntArray(CONFIDENCE_BUCKETS)
+        for (y in roi.top until roi.bottom) {
+            for (x in roi.left until roi.right) {
+                val index = y * depthMap.width + x
+                if (depthMap.depthMillimeters[index].toInt() == 0) {
+                    invalid++
+                } else {
+                    buckets[depthMap.confidenceAt(index) * CONFIDENCE_BUCKETS / CONFIDENCE_LEVELS]++
+                }
+            }
+        }
+        log(
+            "roi conf: depth0=%d, c<64=%d, c64-127=%d, c128-191=%d, c192-255=%d".format(
+                Locale.US, invalid, buckets[0], buckets[1], buckets[2], buckets[3],
+            ),
+        )
+    }
+
     private fun log(message: String) {
         Log.d(TAG, message)
     }
@@ -80,5 +84,7 @@ class DepthProbe(
     private companion object {
         const val TAG = "DepthProbe"
         const val LOG_INTERVAL_NANOS = 500_000_000L
+        const val CONFIDENCE_BUCKETS = 4
+        const val CONFIDENCE_LEVELS = 256
     }
 }

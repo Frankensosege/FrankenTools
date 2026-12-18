@@ -4,6 +4,9 @@ package com.frankensosege.frankentools.measurement
 class OverlayPoints(
     val count: Int,
     val xy: FloatArray,
+    /** 깊이 픽셀 한 칸의 화면 크기(정규화 좌표 변화량). 0이면 알 수 없음. */
+    val pitchX: Float = 0f,
+    val pitchY: Float = 0f,
 )
 
 object OverlayProjector {
@@ -35,6 +38,22 @@ object OverlayProjector {
             n++
         }
         return OverlayPoints(n, out.copyOf(n * 2))
+    }
+
+    /**
+     * [center]에서 카메라 오른쪽으로 [pitchMeters]만큼 떨어진 점의 화면 변위(정규화)를 반환함.
+     * 깊이 픽셀 한 칸을 채워 그릴 크기를 구하는 데 사용함. 중심이 화면 밖이면 null.
+     */
+    fun pixelPitch(center: FloatArray, pitchMeters: Float, view: FloatArray, projection: FloatArray): FloatArray? {
+        val shifted = floatArrayOf(
+            center[0] + view[0] * pitchMeters,
+            center[1] + view[4] * pitchMeters,
+            center[2] + view[8] * pitchMeters,
+        )
+        val a = project(center, 1, view, projection)
+        val b = project(shifted, 1, view, projection)
+        if (a.count == 0 || b.count == 0) return null
+        return floatArrayOf(kotlin.math.abs(b.xy[0] - a.xy[0]), kotlin.math.abs(b.xy[1] - a.xy[1]))
     }
 
     /** 점 수가 [maxPoints]를 넘으면 균등 간격으로 솎아냄. */

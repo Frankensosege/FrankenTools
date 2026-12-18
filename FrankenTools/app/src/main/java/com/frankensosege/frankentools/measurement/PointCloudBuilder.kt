@@ -2,7 +2,7 @@ package com.frankensosege.frankentools.measurement
 
 /** Phase 3 잠정값. Phase 6 실기기 검증 후 확정함. */
 object DepthDefaults {
-    const val MIN_CONFIDENCE = 128
+    const val MIN_CONFIDENCE = 64 // Phase 4 실기기 로그 기반으로 128에서 완화(잠정)
     const val MIN_DEPTH_METERS = 0.5f
     const val MAX_DEPTH_METERS = 5.0f
     const val ROI_FRACTION = 0.3f

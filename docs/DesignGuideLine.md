@@ -1,6 +1,6 @@
 # 프랑켄툴즈(Franken Tools) — 프로젝트 개발 가이드라인
-- 문서 버전: 2.3 (통합 최종본)
-- 기준일: 2026-12-17
+- 문서 버전: 2.4 (통합 최종본)
+- 기준일: 2026-12-18
 - 플랫폼 및 UI: Android Native (Kotlin + 100% Jetpack Compose, @Preview 가로/세로 포함, Slack Compose Lint 전면 준수)
 - 아키텍처: MVVM (MutableStateFlow/StateFlow + collectAsStateWithLifecycle) + Kotlin Coroutines (Dispatchers.Default/IO) + Room DB
 - 최소/타겟 SDK 및 ABI: minSdk 28 (Android 9.0) / targetSdk 36 (Android 16) / compileSdk 36 / arm64-v8a 필수
@@ -134,7 +134,7 @@ ARCore가 모든 Android 기기에서 동작하는 것은 아니므로 OS 버전
 ### 3-2. 측정 화면 (MainHomeScreen — 오브젝트 측정 뷰)
 - **하단 전환 바 연동:** MainHomeScreen 하단의 측정 / 나침반 / 수평 버튼 중 측정 선택 시 및 최초 화면 진입 시 메인 콘텐츠 영역에 오브젝트 측정 뷰를 표시함.
 - **측정 모드:** 측정 뷰에 `[사물] [평면]` 모드 탭을 두고 사용자가 직접 선택함(자동 판별 미적용). 사물 모드에서 벽은 제거 대상 배경이고, 평면 모드에서 벽·수평면은 계산 기준면임.
-  1. 사물 모드: 사물 1회 터치 → 마스크 생성 → 거리, 가로·세로·깊이, 품질 표시.
+  1. 사물 모드: 사물 1회 터치 → 약 0.7초간 깊이 프레임 융합(이 동안 기기를 고정) → 마스크 생성 → 거리, 가로·세로·깊이, 품질 표시.
   2. 평면 모드: 기준면(벽, 바닥, 책상 등) 1회 터치 → 대상의 모서리 4점 순차 터치 → 거리, 가로·세로·면적, 품질 표시. 점 되돌리기와 초기화를 제공함. 영역은 사각형 4점으로 한정하며 자유 다각형은 후속 확장 대상임.
   3. 모드 전환 시 진행 중인 선택과 오버레이를 초기화함.
 - **표시 및 조작 요소:** (아래 1~2는 사물 모드 기준이며 평면 모드 표시 항목은 위 "측정 모드"를 따름)
@@ -146,9 +146,9 @@ ARCore가 모든 Android 기기에서 동작하는 것은 아니므로 OS 버전
 - **테마 전환 아이콘(MainHomeScreen 공통):** 화면 우상단에 라이트/다크 테마 전환 아이콘을 배치하며 측정·나침반·수평 뷰에서 공통 표시함. 아이콘은 현재 적용 테마를 표시하고 터치 시 토글하며, 선택값은 DataStore(theme_mode)에 저장함. 저장값이 없으면 시각 기준(06:00~18:00 라이트, 18:00~06:00 다크)으로 초기 테마를 결정하고 시스템 라이트/다크 설정과는 연동하지 않음. 아이콘에는 AppStrings 기반 contentDescription을 제공함(6-6-1).
 - **HUD 오버레이 배치 및 좌표계 분리:** 화면 상단에 십자(+) 형태 방위 표시, 좌/우에 수평 정도(Roll/Pitch) 인디케이터를 배치함. ARCore 카메라 좌표계와 SensorManager 좌표계를 직접 혼합 연산하지 않고 분리하며, 캡처 시점의 센서 스냅샷 값을 오버레이 및 저장 데이터에 반영함.
 - **가로/세로 대응:** 세로 모드에서는 상/중/하 수직 구성, 가로 모드에서는 프리뷰/HUD 영역과 치수·컨트롤 패널의 좌/우 분할 구성을 적용하고, ARCore setDisplayGeometry 및 카메라 종횡비를 회전에 맞춰 갱신함.
-- **Raw Depth 신뢰도 임계값:** 신뢰도(0~255) 128 이상 픽셀만 사용(잠정). 유효 거리 0.5~5m 외 픽셀은 제외하며, Phase 6에서 확정함
+- **Raw Depth 신뢰도 임계값:** 신뢰도(0~255) 64 이상 픽셀만 사용(잠정, Phase 4 실기기 로그에서 128 이상 픽셀이 10~34%에 그쳐 완화). 유효 거리 0.5~5m 외 픽셀은 제외하며, Phase 6에서 확정함
 - 카메라 권한 영구 거부 시 기기 설정 앱의 앱 정보 화면(ACTION_APPLICATION_DETAILS_SETTINGS)으로 이동하고, onResume 시 권한 상태를 재확인함.
-- Phase 3 잠정 상수(신뢰도 128, 거리 0.5~5m, ROI 30%, 깊이 대역 ±7cm)를 Phase 6 확정 대상
+- Phase 3 잠정 상수(신뢰도 64, 거리 0.5~5m, ROI 30%, 깊이 대역 ±7cm)를 Phase 6 확정 대상
 - **HUD 방위 기준:** 측정 HUD의 방위는 후면 카메라 시선 기준(시선 + 화면 상단축의 수평 성분)으로 계산하며, 나침반 탭의 기기 상단축 기준과 구분함.
 
 ### 3-3. 나침반 (MainHomeScreen — 나침반 뷰)
@@ -259,21 +259,23 @@ com.frankensosege.frankentools/
 │   ├── ArCoreSessionController.kt
 │   ├── BackgroundRenderer.kt
 │   ├── CameraFrameProvider.kt            # 카메라 프레임 및 intrinsics 관리
-│   ├── CoordinateTransformer.kt          # 카메라/월드 좌표계 변환 및 해상도 정합
-│   ├── DepthEstimator.kt                 # ARCore 주력 / MiDaS v2.1 Small 보조 깊이 처리
 │   ├── DepthModels.kt
 │   ├── DepthProbe.kt                     # Phase 6까지 DEBUG 전용 검증 도구
-│   ├── DepthRegionGrowingSegmenter.kt    # 깊이 영역 확장 임시 Segmenter (Phase 5 교체 대상)
-│   ├── GeometryEstimator.kt              # Outlier 제거, Plane Fitting, PCA/OBB 치수·거리 계산
-│   ├── MeasurementFrameProcessor.kt      # 터치 → 깊이 좌표 변환, 프레임별 오버레이 갱신
-│   ├── MeasurementOverlayRenderer.kt     # 프레임 + 마스크/치수 + 상단 방위 + 좌우 수평 합성 렌더러
-│   ├── MeasurementQualityEvaluator.kt    # 유효 픽셀·coverage·신뢰도 기반 품질(양호/주의/불가) 판정
 │   ├── ObjectDetector.kt                 # EfficientDet-Lite0 INT8 / YOLOX-Nano 인터페이스
 │   ├── ObjectSegmenter.kt                # 터치 기반 Interactive Segmentation 인터페이스
+│   ├── DepthRegionGrowingSegmenter.kt    # 깊이 영역 확장 임시 Segmenter (Phase 5 교체 대상)
 │   ├── ObjectMeasurer.kt                 # 사물 모드 측정 파이프라인
+│   ├── SupportPlaneRemover.kt            # 월드 Y 기반 수평 받침면 검출·제거
+│   ├── MeasurementFrameProcessor.kt      # 터치 → 깊이 좌표 변환, 프레임별 오버레이 갱신
 │   ├── OverlayProjector.kt               # 3D 점군 → 화면 좌표 투영
+│   ├── MaskFiller.kt                     # 표시 전용 마스크 빈틈 채움
+│   ├── DepthFusion.kt                    # 다중 프레임 Raw Depth 융합(픽셀별 중앙값)
+│   ├── DepthEstimator.kt                 # ARCore 주력 / MiDaS v2.1 Small 보조 깊이 처리
 │   ├── PointCloudBuilder.kt              # Depth + intrinsics → 3D 점군 생성
-│   └── SupportPlaneRemover.kt            # 월드 Y 기반 수평 받침면 검출·제거
+│   ├── CoordinateTransformer.kt          # 카메라/월드 좌표계 변환 및 해상도 정합
+│   ├── GeometryEstimator.kt              # Outlier 제거, Plane Fitting, PCA/OBB 치수·거리 계산
+│   ├── MeasurementQualityEvaluator.kt    # 유효 픽셀·coverage·신뢰도 기반 품질(양호/주의/불가) 판정
+│   └── MeasurementOverlayRenderer.kt     # 프레임 + 마스크/치수 + 상단 방위 + 좌우 수평 합성 렌더러
 │
 ├── sensor/                               # 나침반·수평계 센서 엔진
 │   ├── SensorRepository.kt               # 센서 가용성 확인 및 onResume/onPause 수명주기 관리
@@ -439,7 +441,7 @@ com.frankensosege.frankentools/
 - **Depth 처리:**
   1. 주력(ARCore Raw Depth API): Raw Depth와 Confidence Image를 함께 사용하고, confidence가 낮거나 유효하지 않은 픽셀은 Point Cloud에서 제외한다. 유효 픽셀 수와 coverage를 품질 판정에 포함한다.
   2. 보조(MiDaS v2.1 Small): 상대 깊이(Relative Depth) 모델이므로 metric Depth와 같은 단위의 실제 거리값을 직접 출력하지 않는다. 단순 평균이나 meter 직접 해석을 금지하며, ARCore 유효 Depth 부족 시 형상 보조 또는 별도 scale/shift calibration 실험에만 활용한다.
-  3. Depth 값 해석: acquireRawDepthImage16Bits()의 16비트 전체를 mm로 해석하고 0은 무효로 처리함. Confidence 이미지는 8비트(0~255)이며 128 미만 픽셀은 제외함(잠정, Phase 6 확정)
+  3. Depth 값 해석: acquireRawDepthImage16Bits()의 16비트 전체를 mm로 해석하고 0은 무효로 처리함. Confidence 이미지는 8비트(0~255)이며 64 미만 픽셀은 제외함(잠정, Phase 6 확정)
 - **3D 좌표 역투영 및 월드 변환:**
   $$X = \frac{(u-c_x)Z}{f_x}, \quad Y = \frac{(v-c_y)Z}{f_y}, \quad Z = D(u,v)$$
   (u, v: Depth 픽셀 좌표, c_x, c_y: 카메라 주점, f_x, f_y: 픽셀 단위 초점거리, D(u,v): metric Depth(m)). 이미지 좌표와 Depth 좌표의 해상도·intrinsics 차이를 반영하고 ARCore Camera Pose로 World 좌표계에 변환한다.
@@ -458,10 +460,12 @@ com.frankensosege.frankentools/
   3. 품질 "깊이 분산 낮음": 1.4826×MAD ÷ 중앙값 ≤ 0.08
   4. 가로·세로: OBB 범위에 1픽셀 피치 가산
   5. 받침면: 밴드 ±1.5cm, 제거 여유 1.5cm, 최소 점 30개·15%, 수평 확산 표준편차 1.5cm, 면 아래 허용 5%, 면 위 최소 50점
-  6. 터치 대기 2초, 오버레이 최대 1,500점
+  6. 터치 대기 2초, 오버레이 최대 4,000점
+  7. 빈틈 채움(표시 전용) 탐색 반경 6px
+  8. 다중 프레임 융합: 터치 후 최대 8프레임 또는 0.7초 수집, 변화 없는 중복 프레임 제외, 픽셀별 유효 샘플 중앙값 사용. 측정 중 기기 고정 안내 문구 표시
 - **측정 거리 및 품질 기준:** ARCore Depth는 약 0.5~5m 구간에서 가장 안정적인 결과를 기대할 수 있으며, 모든 거리에서 ±1~2cm를 보장하지 않는다. 반사·투명·검은색·무늬 없는 표면, 강한 햇빛, 빠른 움직임, 작은 물체, 심한 가림은 품질 저하(주의 / 측정 불가) 조건으로 표시한다.
 - **검증 도구:** DepthProbe(DEBUG 빌드 전용, 0.5초 간격)가 중앙 ROI 통계와 "깊이 대역 점군" 외곽 크기를 Logcat으로 출력함. 릴리스 빌드에서는 동작하지 않음
-- Phase 3 잠정 상수(신뢰도 128, 거리 0.5~5m, ROI 30%, 깊이 대역 ±7cm)를 Phase 6 확정 대상
+- Phase 3 잠정 상수(신뢰도 64, 거리 0.5~5m, ROI 30%, 깊이 대역 ±7cm)를 Phase 6 확정 대상
 ### 7-2. ARCore 런타임 검사 및 모드 정책
 - 앱 실행 시 ARCore를 무조건 초기화하지 않으며, ArCoreApk.checkAvailability()(일시 상태 시 폴링) → 측정 진입 시 ArCoreApk.requestInstall() → Session 생성 → Depth API 및 Raw Depth/Confidence 가용성 확인 순서로 검사한다.
 - **모드 분류:** ARCore Depth Mode(정식 거리·치수 측정), ARCore No-Depth Mode(일반 AR 추적만 가능, 정밀 3D 측정 제한/비활성화), Sensor Tools Mode(ARCore 미지원 시 나침반·수평계 사용), Experimental Depth Mode(별도 RGB 모델/보정 실험 표시, 정밀 측정 보장 금지).Camera2와 ARCore가 동시에 카메라를 점유하지 않도록 설계하며, ARCore 사용 중에는 ARCore Session의 카메라 프레임과 Pose를 우선 사용하고 ARCore 미지원 경로에서만 별도 카메라 파이프라인을 사용한다.
@@ -535,6 +539,7 @@ com.frankensosege.frankentools/
 2. 변경 이력 표
 | 버전	| 일자	| 내용 |
 |---|---|---|
+| 2.4	| 2026-12-18	| Raw Depth 신뢰도 임계값 128→64 완화, 터치 후 다중 프레임 깊이 융합, 마스크 빈틈 채움 표시, 관련 파일·잠정 상수 반영 |
 | 2.3	| 2026-12-17	| 측정 모드 2종(사물·평면) 추가, 사물 모드 배경면 처리, Phase 4 배치 구성 및 잠정 상수, 4장 파일 구조 갱신, HUD 방위 기준 명기 |
 | 2.2	| 2026-12-10	| Phase 1 완료 반영(빌드 기준선·ChromeOS ABI lint 억제, 테마·저장 경로·QualityColors·드로어 "전체 설정"·라이선스 화면·saveLocationNotice), 5장 원칙 1·3·4·9 보강, 오탈자·중복 문구 정리 |
 ---

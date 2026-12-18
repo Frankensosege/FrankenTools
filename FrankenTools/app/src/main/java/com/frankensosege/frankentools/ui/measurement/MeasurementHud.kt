@@ -22,6 +22,7 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.tooling.preview.Preview
@@ -42,6 +43,7 @@ import com.frankensosege.frankentools.ui.theme.qualityCaution
 import com.frankensosege.frankentools.ui.theme.qualityGood
 import com.frankensosege.frankentools.ui.theme.qualityUnavailable
 import java.util.Locale
+import kotlin.math.hypot
 
 /** 카메라 프리뷰 위에 겹치는 레이어: 터치 수신, 마스크 점, 상단 방위, 좌우 수평. */
 @Composable
@@ -55,7 +57,7 @@ fun MeasurementViewfinder(
     modifier: Modifier = Modifier,
 ) {
     val currentOnTap by rememberUpdatedState(onTap)
-    val maskColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.55f)
+    val maskColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.4f)
     Box(
         modifier = modifier
             .fillMaxSize()
@@ -65,12 +67,14 @@ fun MeasurementViewfinder(
     ) {
         Canvas(modifier = Modifier.fillMaxSize()) {
             val points = overlay() ?: return@Canvas
-            val radius = 3.dp.toPx()
+            // 깊이 픽셀 한 칸을 채운 사각형으로 그려 마스크가 면으로 보이게 함
+            val measured = hypot(points.pitchX * size.width, points.pitchY * size.height)
+            val side = if (measured > 0f) measured + 1f else 6.dp.toPx()
             for (i in 0 until points.count) {
-                drawCircle(
+                drawRect(
                     color = maskColor,
-                    radius = radius,
-                    center = Offset(points.xy[i * 2] * size.width, points.xy[i * 2 + 1] * size.height),
+                    topLeft = Offset(points.xy[i * 2] * size.width - side / 2, points.xy[i * 2 + 1] * size.height - side / 2),
+                    size = Size(side, side),
                 )
             }
         }

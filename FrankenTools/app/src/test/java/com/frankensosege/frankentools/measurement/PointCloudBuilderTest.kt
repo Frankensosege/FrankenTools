@@ -42,7 +42,7 @@ class PointCloudBuilderTest {
             width = 5,
             height = 1,
             depthMillimeters = shortArrayOf(0, 300, 1000, 6000, 2000),
-            confidence = byteArrayOf(255.toByte(), 255.toByte(), 100, 255.toByte(), 200.toByte()),
+            confidence = byteArrayOf(255.toByte(), 255.toByte(), 40, 255.toByte(), 200.toByte()),
         )
         val snapshot = DepthSnapshot(map, PinholeIntrinsics(100f, 100f, 2.5f, 0.5f, 5, 1), identity)
         val cloud = PointCloudBuilder.build(snapshot, DepthRegion.full(5, 1))
